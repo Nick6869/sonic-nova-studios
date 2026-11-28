@@ -20,9 +20,10 @@
 }
 
 .studio-games { --page-glow: #302047; }
-.studio-books { --page-glow: #32243c; }
+.studio-books, .studio-screamlings { --page-glow: #32243c; }
 .studio-media { --page-glow: #322916; }
 .studio-sports { --page-glow: #182f27; }
+.studio-gaming { --page-glow: #1d322e; }
 .studio-merch { --page-glow: #302640; }
 .studio-projects { --page-glow: #282440; }
 
@@ -629,37 +630,37 @@
   border-color: var(--lime);
 }
 
-.studio-books .screamlings-library {
+.studio-screamlings .screamlings-library {
   display: grid;
   gap: clamp(1.35rem, 3vw, 2.65rem);
 }
 
-.studio-books .library-intro {
+.studio-screamlings .library-intro {
   margin: 0;
   padding: 0 0 1.2rem;
 }
 
-.studio-books .library-intro h2 {
+.studio-screamlings .library-intro h2 {
   margin: 0 0 0.55rem;
 }
 
-.studio-books .screamlings-actions {
+.studio-screamlings .screamlings-actions {
   justify-content: flex-end;
   gap: 0.55rem;
 }
 
-.studio-books .book-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+.studio-screamlings .book-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: start;
   gap: clamp(0.65rem, 1.7vw, 1.25rem);
 }
 
-.studio-books .book-card {
+.studio-screamlings .book-card {
   grid-template-columns: minmax(0, 1fr);
   border-radius: 8px;
 }
 
-.studio-books .book-cover {
+.studio-screamlings .book-cover {
   display: block;
   width: 100%;
   min-height: 0;
@@ -669,17 +670,17 @@
   background: #151623;
 }
 
-.studio-books .book-cover img {
+.studio-screamlings .book-cover img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
 
-.studio-books .book-card h3 {
+.studio-screamlings .book-card h3 {
   margin: 0;
 }
 
-.studio-books .book-card p {
+.studio-screamlings .book-card p {
   margin: 0.3rem 0 0.55rem;
 }
 
@@ -688,12 +689,33 @@
   font-size: 0.83rem;
 }
 
-.studio-books .mascot-feature {
+.studio-screamlings .mascot-feature {
   margin: 0;
 }
 
-.studio-books .mascot-feature-copy .studio-actions a {
+.studio-screamlings .mascot-feature-copy .btn.ghost {
   color: var(--ink);
+}
+
+.studio-screamlings #series-reading-order,
+.summer-santa-feature h2 {
+  margin: 0;
+}
+
+.summer-santa-feature h2 {
+  margin-top: 0.4rem;
+}
+
+.books-screamlings-link .satire-card {
+  max-width: 600px;
+}
+
+.books-screamlings-link .satire-cover {
+  max-width: 142px;
+}
+
+.books-screamlings-link h2 {
+  margin: 0 0 0.5rem;
 }
 
 .satire-library {
@@ -860,6 +882,67 @@
   font-size: clamp(1.1rem, 2vw, 1.35rem);
 }
 
+.home-gaming,
+.studio-gaming .gaming-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr);
+  align-items: center;
+  gap: clamp(1rem, 5vw, 4.5rem);
+}
+
+.home-gaming {
+  background: radial-gradient(ellipse at 80% 45%, #203b35, transparent 67%), #101722;
+  border-bottom: 1px solid var(--line);
+}
+
+.home-gaming h2,
+.gaming-copy h2 {
+  margin: 0 0 0.7rem;
+}
+
+.gaming-copy .studio-kicker {
+  margin: 0 0 0.6rem;
+}
+
+.home-gaming p,
+.gaming-copy > p:not(.studio-kicker) {
+  margin: 0 0 1rem;
+  max-width: 52ch;
+  color: var(--soft);
+}
+
+.home-gaming-art {
+  display: block;
+  justify-self: center;
+  width: min(100%, 300px);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.home-gaming-art img {
+  width: 100%;
+  height: auto;
+}
+
+.gaming-video-frame {
+  justify-self: center;
+  width: min(100%, 330px);
+  aspect-ratio: 9 / 16;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #050607;
+  box-shadow: var(--shadow);
+}
+
+.gaming-video-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 .studio-contact .contact-card > a {
   overflow-wrap: anywhere;
 }
@@ -954,7 +1037,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .studio-books .screamlings-actions {
+  .studio-screamlings .screamlings-actions {
     justify-content: flex-start;
   }
 
@@ -982,7 +1065,7 @@
     display: block;
   }
 
-  .studio-books .book-grid {
+  .studio-screamlings .book-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
@@ -1002,8 +1085,17 @@
 }
 
 @media (max-width: 630px) {
+  .home-gaming,
+  .studio-gaming .gaming-feature {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-gaming-art {
+    justify-self: start;
+  }
+
   .studio-page .game-preview-grid,
-  .studio-books .book-grid {
+  .studio-screamlings .book-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -1065,7 +1157,7 @@
     justify-self: stretch;
   }
 
-  .studio-books .screamlings-library {
+  .studio-screamlings .screamlings-library {
     padding: 0.8rem;
   }
 }

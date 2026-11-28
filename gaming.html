@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sonic Nova Gaming | Sonic Nova Studios</title>
+  <meta name="description" content="Watch retro gaming clips from Sonic Nova Gaming, including our PlayStation 2 Jackass game Short." />
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/sonic-nova-icon.png" />
+  <link rel="canonical" href="https://sonicnovastudios.com/gaming.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Sonic Nova Studios" />
+  <meta property="og:title" content="Sonic Nova Gaming" />
+  <meta property="og:description" content="Retro games and gameplay clips from the Sonic Nova Gaming YouTube channel." />
+  <meta property="og:url" content="https://sonicnovastudios.com/gaming.html" />
+  <meta property="og:image" content="https://sonicnovastudios.com/assets/share/gaming.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Sonic Nova Gaming art featuring its PlayStation 2 Jackass game Short" />
+  <link rel="stylesheet" href="style.css?v=19" />
+  <link rel="stylesheet" href="studio.css?v=6" />
+  <script src="studio-nav.js?v=1" defer></script>
+</head>
+<body class="studio-page studio-gaming">
+  <header class="site-header">
+    <a class="logo-wrap" href="./index.html" aria-label="Sonic Nova Studios home">
+      <span class="logo-mark" aria-hidden="true">
+        <img src="./assets/sonic-nova.jpg" alt="" width="46" height="46">
+      </span>
+      <span class="logo-text">
+        <strong>Sonic Nova Studios</strong>
+        <span>Games, books, media, and merch.</span>
+      </span>
+    </a>
+
+    <button class="studio-menu-toggle" type="button" aria-expanded="false" aria-controls="studio-navigation" hidden>Menu</button>
+    <nav class="main-nav" id="studio-navigation" aria-label="Primary navigation">
+      <a href="./index.html">Home</a>
+      <a href="./games.html">Games</a>
+      <a class="active" aria-current="page" href="./gaming.html">Gaming</a>
+      <a href="./media.html">Media</a>
+      <a href="./sports.html">Sports</a>
+      <a href="./books.html">Books</a>
+      <a href="./screamlings.html">Screamlings</a>
+      <a href="./merch.html">Merch</a>
+      <a href="./contact.html">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <h1>Sonic Nova Gaming</h1>
+      <p>Retro gaming clips from the Sonic Nova Gaming YouTube channel.</p>
+    </section>
+
+    <section class="section gaming-feature" aria-labelledby="gaming-video-title">
+      <div class="gaming-copy">
+        <p class="studio-kicker">Featured Short</p>
+        <h2 id="gaming-video-title">Remember the PS2 Jackass game?</h2>
+        <p>A look back at the PlayStation 2 game, including its suburban wakeboarding level.</p>
+        <div class="studio-actions">
+          <a class="btn primary" href="https://www.youtube.com/@SonicNovaGaming" target="_blank" rel="noopener">Sonic Nova Gaming on YouTube</a>
+          <a class="btn ghost" href="https://www.youtube.com/shorts/vxGoCVcTxy8" target="_blank" rel="noopener">Open the Short on YouTube</a>
+        </div>
+      </div>
+      <div class="gaming-video-frame">
+        <iframe
+          src="https://www.youtube.com/embed/vxGoCVcTxy8"
+          title="PS2 Jackass game on Sonic Nova Gaming"
+          width="330" height="587"
+          loading="lazy"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen>
+        </iframe>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <nav class="footer-socials" aria-label="Sonic Nova Studios social links">
+      <a href="https://www.pinterest.com/sonicnovastudios/" target="_blank" rel="noopener">Pinterest</a>
+      <a href="https://www.instagram.com/sonicnovastudios/" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://www.threads.com/@sonicnovastudios/" target="_blank" rel="noopener">Threads</a>
+    </nav>
+    <p>&copy; <span id="year"></span> Sonic Nova Studios. All rights reserved.</p>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>

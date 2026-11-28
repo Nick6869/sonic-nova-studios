@@ -1,7 +1,3 @@
-.studio-coloring {
-  --page-glow: #284039;
-}
-
 .home-coloring {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
@@ -41,42 +37,43 @@
   height: auto;
 }
 
-.coloring-jump-links {
-  background: #101a22;
+.coloring-library h2 {
+  margin: 0 0 0.6rem;
 }
 
-.studio-coloring .coloring-book {
+.coloring-library > p {
+  margin: 0 0 1.4rem;
+  color: var(--soft);
+}
+
+.coloring-library-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.58fr) minmax(0, 1fr);
-  gap: clamp(1.3rem, 4.5vw, 4.5rem);
-  align-items: start;
-  border-bottom: 1px solid var(--line);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
 }
 
-.coloring-spooktacular-christmas {
-  background: #101622;
-}
-
-.coloring-book-cover {
-  display: grid;
-  place-items: center;
+.coloring-book {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  padding: clamp(1rem, 3.4vw, 2.7rem);
+  gap: 0.65rem;
+  padding: clamp(0.75rem, 1.8vw, 1.35rem);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: radial-gradient(ellipse at 50% 55%, #314b3a, #182822);
+  border-radius: 9px;
+  background: #151e2b;
 }
 
-.coloring-spooktacular-christmas .coloring-book-cover {
-  background: radial-gradient(ellipse at 50% 55%, #2e4760, #182535);
-}
-
-.coloring-sweet-and-simple .coloring-book-cover {
-  background: radial-gradient(ellipse at 50% 55%, #634a44, #342732);
+.coloring-book-summary {
+  display: grid;
+  grid-template-columns: minmax(85px, 0.47fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(0.7rem, 1.4vw, 1.1rem);
+  margin-bottom: auto;
 }
 
 .coloring-book-cover img {
-  width: min(100%, 320px);
+  width: 100%;
+  max-width: 142px;
   height: auto;
   border-radius: 4px;
   box-shadow: var(--shadow);
@@ -86,15 +83,15 @@
   min-width: 0;
 }
 
-.coloring-book-info h2 {
-  margin: 0 0 0.65rem;
-  max-width: 23ch;
+.coloring-book-info h3 {
+  margin: 0 0 0.5rem;
+  font: 700 clamp(1.45rem, 2.2vw, 2rem)/1 var(--display);
 }
 
 .coloring-book-info > p {
-  margin: 0 0 1.15rem;
-  max-width: 62ch;
+  margin: 0;
   color: var(--soft);
+  font-size: 0.87rem;
 }
 
 .coloring-buy-links {
@@ -103,15 +100,19 @@
   gap: 0.6rem;
 }
 
-.coloring-book-info h3 {
-  margin: 1.65rem 0 0.7rem;
-  font: 700 clamp(1.45rem, 2vw, 1.9rem)/1 var(--display);
+.coloring-buy-links .btn {
+  text-align: center;
+}
+
+.coloring-book h4 {
+  margin: 0.2rem 0 0;
+  font: 700 1.35rem/1 var(--display);
 }
 
 .coloring-samples {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(0.5rem, 1.35vw, 1rem);
+  grid-template-columns: repeat(3, minmax(0, 112px));
+  gap: clamp(0.45rem, 1vw, 0.75rem);
 }
 
 .coloring-sample {
@@ -132,6 +133,7 @@
 }
 
 .coloring-sample > span {
+  min-height: 3.1rem;
   padding: 0.5rem;
   overflow-wrap: anywhere;
   font-size: 0.88rem;
@@ -167,7 +169,7 @@
   padding: 0.65rem 0.8rem;
 }
 
-.studio-coloring .coloring-preview-header h2 {
+.studio-books .coloring-preview-header h2 {
   margin: 0;
   font-size: clamp(1.35rem, 4vw, 1.85rem);
 }
@@ -187,17 +189,16 @@
   background: white;
 }
 
+@media (max-width: 1100px) {
+  .coloring-library-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 740px) {
   .home-coloring,
-  .studio-coloring .coloring-book {
+  .coloring-library-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .coloring-book-cover img {
-    width: auto;
-    max-width: 75%;
-    max-height: 215px;
-    object-fit: contain;
   }
 
   .coloring-sample > span {
@@ -205,7 +206,7 @@
   }
 }
 
-@media (max-width: 460px) {
+@media (max-width: 370px) {
   .coloring-buy-links .btn {
     flex: 1 0 100%;
   }
