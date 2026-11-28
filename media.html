@@ -5,8 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Media | Sonic Nova Studios</title>
   <meta name="description" content="Music, videos, and social channels from Sonic Nova Studios." />
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/sonic-nova-icon.png" />
+  <link rel="canonical" href="https://sonicnovastudios.com/media.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Sonic Nova Studios" />
+  <meta property="og:title" content="Media | Sonic Nova Studios" />
+  <meta property="og:description" content="Music, videos, and studio releases, including Miracle Over the Mojave." />
+  <meta property="og:url" content="https://sonicnovastudios.com/media.html" />
+  <meta property="og:image" content="https://sonicnovastudios.com/assets/share/media.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Miracle Over the Mojave album cover" />
   <link rel="stylesheet" href="style.css?v=21" />
-  <link rel="stylesheet" href="studio.css?v=2" />
+  <link rel="stylesheet" href="studio.css?v=4" />
   <script src="studio-nav.js?v=1" defer></script>
 </head>
 <body class="studio-page studio-media">
@@ -44,10 +55,14 @@
       <div class="release-feature">
         <div class="release-info">
           <img src="./assets/miracle-over-the-mojave-cover.jpg" alt="Miracle Over the Mojave (Acoustic Version) cover" loading="lazy" decoding="async">
-          <div>
+          <div class="release-copy">
             <p class="studio-kicker">Acoustic single</p>
             <h2 id="miracle-over-the-mojave">Miracle Over the Mojave</h2>
             <p>Reborn of Conviction</p>
+          </div>
+          <div class="studio-actions release-actions">
+            <a class="btn primary" href="https://open.spotify.com/album/0HJGy4IB0EEhqWkHcV63Uv?si=be7372365391490e" target="_blank" rel="noopener">Listen on Spotify</a>
+            <a class="btn ghost" href="https://youtu.be/SLmFyGTb0p0?si=0oIZYgpQK3goS02Y" target="_blank" rel="noopener">Watch on YouTube</a>
           </div>
         </div>
         <article class="video-card release-video">
@@ -62,7 +77,6 @@
               allowfullscreen>
             </iframe>
           </div>
-          <a class="studio-text-link" href="https://youtu.be/SLmFyGTb0p0?si=0oIZYgpQK3goS02Y" target="_blank" rel="noopener">Watch the music video on YouTube</a>
         </article>
         <div class="release-audio">
           <div class="spotify-embed">
@@ -75,7 +89,6 @@
               allowfullscreen>
             </iframe>
           </div>
-          <a class="btn ghost" href="https://open.spotify.com/album/0HJGy4IB0EEhqWkHcV63Uv?si=be7372365391490e" target="_blank" rel="noopener">Listen on Spotify</a>
         </div>
       </div>
     </section>
@@ -83,7 +96,7 @@
     <section class="section alt">
       <div class="section-header">
         <span class="eyebrow">Videos</span>
-        <h2>Highlights and short-form creative work.</h2>
+        <h2 id="video-highlights">Highlights and short-form creative work.</h2>
       </div>
 
       <div class="video-grid">

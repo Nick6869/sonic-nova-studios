@@ -8,8 +8,19 @@
     name="description"
     content="Sonic Nova Studios creates games, books, music, videos, sports podcasts, and merchandise with a horror-arcade edge."
   />
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/sonic-nova-icon.png" />
+  <link rel="canonical" href="https://sonicnovastudios.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Sonic Nova Studios" />
+  <meta property="og:title" content="Sonic Nova Studios" />
+  <meta property="og:description" content="Original browser games, books, comics, music, and sports shows." />
+  <meta property="og:url" content="https://sonicnovastudios.com/" />
+  <meta property="og:image" content="https://sonicnovastudios.com/assets/share/home.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Sonic Nova Studios logo alongside Flappy Bat gameplay" />
   <link rel="stylesheet" href="style.css?v=20" />
-  <link rel="stylesheet" href="studio.css?v=3" />
+  <link rel="stylesheet" href="studio.css?v=4" />
   <script src="studio-nav.js?v=1" defer></script>
 </head>
 <body class="studio-page studio-index home-page">
@@ -40,13 +51,19 @@
   <main>
     <section class="studio-hero" aria-labelledby="studio-home-title">
       <div class="studio-hero-copy">
-        <p class="studio-kicker">Independent games, books &amp; media</p>
+        <p class="studio-kicker">Independent creative studio</p>
         <h1 id="studio-home-title">Horror games.<br> <em>Strange stories.</em></h1>
-        <p>Play eight free browser games in the Arcade of Horror, from Flappy Bat to Undead Arena.</p>
+        <p>We make browser games, publish books and comics, and produce music, videos, and sports shows.</p>
         <div class="studio-actions">
           <a class="btn primary" href="./games.html#game-previews-title">Play Arcade of Horror <span aria-hidden="true">↗</span></a>
-          <a class="studio-text-link" href="#studio-highlights">More from the studio <span aria-hidden="true">↓</span></a>
         </div>
+        <nav class="studio-quick-links" aria-label="Explore Sonic Nova Studios">
+          <a href="./games.html">Play Games</a>
+          <a href="./books.html">Read Books</a>
+          <a href="./media.html#miracle-over-the-mojave">Listen to Music</a>
+          <a href="./sports.html#podcast-videos-title">Watch Sports</a>
+          <a href="#home-merch-title">Shop Merch</a>
+        </nav>
       </div>
       <a class="studio-hero-art" href="./games.html#game-previews-title" aria-label="Browse all eight Arcade of Horror games">
         <img src="./arcade-of-horror/hub-assets/background.webp" alt="" width="1672" height="941" fetchpriority="high">
@@ -54,10 +71,13 @@
     </section>
 
     <section class="section studio-highlights" aria-labelledby="studio-highlights">
-      <h2 id="studio-highlights">Featured from the studio</h2>
+      <div class="studio-section-heading">
+        <h2 id="studio-highlights">Featured from the studio</h2>
+        <a class="studio-text-link" href="./projects.html">Browse projects <span aria-hidden="true">↗</span></a>
+      </div>
       <div class="studio-spotlights">
         <article class="studio-spotlight spotlight-book">
-          <a class="spotlight-art" href="./books.html#mascot-sample" aria-label="Read a sample"><img src="./assets/Screamlings5.jpg" alt="" loading="lazy" decoding="async"></a>
+          <div class="spotlight-art"><img src="./assets/Screamlings5.jpg" alt="The Mascot Suit book cover" loading="lazy" decoding="async"></div>
           <div class="spotlight-copy">
             <p class="studio-kicker">Screamlings</p>
             <h3>The Mascot Suit</h3>
@@ -66,7 +86,7 @@
           </div>
         </article>
         <article class="studio-spotlight spotlight-music">
-          <a class="spotlight-art" href="./media.html#miracle-over-the-mojave" aria-label="Listen and watch"><img src="./assets/miracle-over-the-mojave-cover.jpg" alt="" loading="lazy" decoding="async"></a>
+          <div class="spotlight-art"><img src="./assets/miracle-over-the-mojave-cover.jpg" alt="Miracle Over the Mojave album cover" loading="lazy" decoding="async"></div>
           <div class="spotlight-copy">
             <p class="studio-kicker">Music</p>
             <h3>Miracle Over the Mojave</h3>
@@ -75,7 +95,7 @@
           </div>
         </article>
         <article class="studio-spotlight spotlight-sports">
-          <a class="spotlight-art" href="./sports.html#podcast-videos-title" aria-label="Watch Parlay or Die"><img src="./assets/parlay-or-die-football.jpg" alt="" loading="lazy" decoding="async"></a>
+          <div class="spotlight-art"><img src="./assets/parlay-or-die-episode.jpg" alt="Parlay or Die's Unruly Show episode, Spot the Ball and Blow the Whistle" width="480" height="270" loading="lazy" decoding="async"></div>
           <div class="spotlight-copy">
             <p class="studio-kicker">Sports</p>
             <h3>Parlay or Die</h3>
@@ -83,6 +103,18 @@
             <a class="studio-text-link" href="./sports.html#podcast-videos-title">Watch Parlay or Die <span aria-hidden="true">↗</span></a>
           </div>
         </article>
+      </div>
+    </section>
+
+    <section class="section studio-release-spotlight" aria-labelledby="studio-release-title">
+      <div class="studio-release-art">
+        <img src="./assets/white-light.jpg" alt="White Light book cover" loading="lazy" decoding="async">
+      </div>
+      <div class="studio-release-copy">
+        <p class="studio-kicker">Release spotlight</p>
+        <h2 id="studio-release-title">White Light</h2>
+        <p>A horror novella about a boy fleeing a collapsing city as an impossible invasion unfolds.</p>
+        <a class="btn primary" href="./books.html#horror-fiction">Explore White Light</a>
       </div>
     </section>
 
