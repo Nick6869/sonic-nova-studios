@@ -19,7 +19,6 @@
   background: var(--bg);
 }
 
-.studio-games { --page-glow: #302047; }
 .studio-books, .studio-screamlings { --page-glow: #32243c; }
 .studio-media { --page-glow: #322916; }
 .studio-sports { --page-glow: #182f27; }
@@ -888,30 +887,20 @@
   font-size: clamp(1.1rem, 2vw, 1.35rem);
 }
 
-.home-gaming,
-.studio-gaming .gaming-feature {
+.home-gaming {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr);
   align-items: center;
   gap: clamp(1rem, 5vw, 4.5rem);
-}
-
-.home-gaming {
   background: radial-gradient(ellipse at 80% 45%, #203b35, transparent 67%), #101722;
   border-bottom: 1px solid var(--line);
 }
 
-.home-gaming h2,
-.gaming-copy h2 {
+.home-gaming h2 {
   margin: 0 0 0.7rem;
 }
 
-.gaming-copy .studio-kicker {
-  margin: 0 0 0.6rem;
-}
-
-.home-gaming p,
-.gaming-copy > p:not(.studio-kicker) {
+.home-gaming p {
   margin: 0 0 1rem;
   max-width: 52ch;
   color: var(--soft);
@@ -929,6 +918,36 @@
 .home-gaming-art img {
   width: 100%;
   height: auto;
+}
+
+.gaming-hero h1 span {
+  color: var(--lime);
+}
+
+.gaming-hero .studio-actions {
+  margin-top: 1.15rem;
+}
+
+.game-previews .arcade-intro {
+  margin: 0 0 1.4rem;
+  color: var(--soft);
+}
+
+.gaming-shorts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 390px));
+  justify-content: center;
+  gap: clamp(0.9rem, 2.2vw, 1.65rem);
+}
+
+.gaming-short {
+  align-content: start;
+  min-width: 0;
+}
+
+.gaming-short h3 {
+  margin: 0;
+  font: 700 clamp(1.45rem, 2.6vw, 2rem)/1.05 var(--display);
 }
 
 .gaming-video-frame {
@@ -1092,7 +1111,7 @@
 
 @media (max-width: 630px) {
   .home-gaming,
-  .studio-gaming .gaming-feature {
+  .gaming-shorts-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 

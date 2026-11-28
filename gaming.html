@@ -4,20 +4,20 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sonic Nova Gaming | Sonic Nova Studios</title>
-  <meta name="description" content="Watch retro gaming clips from Sonic Nova Gaming, including our PlayStation 2 Jackass game Short." />
+  <meta name="description" content="Play eight free Arcade of Horror games, then watch retro gaming Shorts from Sonic Nova Gaming." />
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/sonic-nova-icon.png" />
   <link rel="canonical" href="https://sonicnovastudios.com/gaming.html" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Sonic Nova Studios" />
   <meta property="og:title" content="Sonic Nova Gaming" />
-  <meta property="og:description" content="Retro games and gameplay clips from the Sonic Nova Gaming YouTube channel." />
+  <meta property="og:description" content="Eight playable Arcade of Horror games and gaming Shorts from the Sonic Nova Gaming YouTube channel." />
   <meta property="og:url" content="https://sonicnovastudios.com/gaming.html" />
   <meta property="og:image" content="https://sonicnovastudios.com/assets/share/gaming.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="Sonic Nova Gaming art featuring its PlayStation 2 Jackass game Short" />
   <link rel="stylesheet" href="style.css?v=19" />
-  <link rel="stylesheet" href="studio.css?v=6" />
+  <link rel="stylesheet" href="studio.css?v=8" />
   <script src="studio-nav.js?v=1" defer></script>
 </head>
 <body class="studio-page studio-gaming">
@@ -35,7 +35,6 @@
     <button class="studio-menu-toggle" type="button" aria-expanded="false" aria-controls="studio-navigation" hidden>Menu</button>
     <nav class="main-nav" id="studio-navigation" aria-label="Primary navigation">
       <a href="./index.html">Home</a>
-      <a href="./games.html">Games</a>
       <a class="active" aria-current="page" href="./gaming.html">Gaming</a>
       <a href="./media.html">Media</a>
       <a href="./sports.html">Sports</a>
@@ -47,31 +46,169 @@
   </header>
 
   <main>
-    <section class="page-hero">
-      <h1>Sonic Nova Gaming</h1>
-      <p>Retro gaming clips from the Sonic Nova Gaming YouTube channel.</p>
+    <section class="page-hero gaming-hero" aria-labelledby="gaming-title">
+      <h1 id="gaming-title">Sonic Nova <span>Gaming</span></h1>
+      <p>Eight free horror arcade games and retro gaming Shorts.</p>
+      <div class="studio-actions">
+        <a class="btn primary" href="#game-previews-title">Choose an arcade game</a>
+        <a class="btn ghost" href="#gaming-shorts-title">Watch Shorts <span aria-hidden="true">↓</span></a>
+      </div>
     </section>
 
-    <section class="section gaming-feature" aria-labelledby="gaming-video-title">
-      <div class="gaming-copy">
-        <p class="studio-kicker">Featured Short</p>
-        <h2 id="gaming-video-title">Remember the PS2 Jackass game?</h2>
-        <p>A look back at the PlayStation 2 game, including its suburban wakeboarding level.</p>
-        <div class="studio-actions">
-          <a class="btn primary" href="https://www.youtube.com/@SonicNovaGaming" target="_blank" rel="noopener">Sonic Nova Gaming on YouTube</a>
-          <a class="btn ghost" href="https://www.youtube.com/shorts/vxGoCVcTxy8" target="_blank" rel="noopener">Open the Short on YouTube</a>
-        </div>
+    <section class="section game-previews" aria-labelledby="game-previews-title">
+      <h2 id="game-previews-title">Arcade of Horror</h2>
+      <p class="arcade-intro">Play eight original horror arcade games for free. Each opens at its own main menu.</p>
+      <div class="game-preview-grid" id="cabinet-title">
+        <article class="card game-preview">
+          <div class="game-preview-copy">
+            <h3>Flappy Bat</h3>
+            <p>Arcade flyer</p>
+            <p class="game-controls">Tap to flap</p>
+            <a class="btn primary" href="./play.html?game=flappy-bat">Play Flappy Bat</a>
+          </div>
+          <div class="game-preview-image"><img src="./assets/flappy-bat-gameplay-1.jpg" alt="Flappy Bat launching through a green graveyard beside a skull pillar" width="522" height="566" loading="lazy" decoding="async"></div>
+          <details class="game-more">
+            <summary>See another screenshot</summary>
+            <div class="game-preview-image"><img src="./assets/flappy-bat-gameplay-2.jpg" alt="Flappy Bat approaching a gap between skull pillars in front of a purple castle" width="522" height="566" loading="lazy" decoding="async"></div>
+          </details>
+        </article>
+
+        <article class="card game-preview">
+          <div class="game-preview-copy">
+            <h3>Hell Climb</h3>
+            <p>Vertical platformer</p>
+            <p class="game-controls">Arrows to move · Space to fire</p>
+            <a class="btn primary" href="./play.html?game=hell-climb">Play Hell Climb</a>
+          </div>
+          <div class="game-preview-image"><img src="./assets/hell-climb-gameplay-1.jpg" alt="The Hell Climb character jumping past floating platforms during the Mercy Flames challenge" width="522" height="566" loading="lazy" decoding="async"></div>
+          <details class="game-more">
+            <summary>See another screenshot</summary>
+            <div class="game-preview-image"><img src="./assets/hell-climb-gameplay-2.jpg" alt="The Hell Climb character firing upward while jumping beneath a full moon" width="522" height="566" loading="lazy" decoding="async"></div>
+          </details>
+        </article>
+
+        <article class="card game-preview">
+          <div class="game-preview-copy">
+            <h3>Void Invaders</h3>
+            <p>Space shooter</p>
+            <p class="game-controls">Arrows or drag to move</p>
+            <a class="btn primary" href="./play.html?game=void-invaders">Play Void Invaders</a>
+          </div>
+          <div class="game-preview-image"><img src="./assets/void-invaders-gameplay-1.jpg" alt="A lone starfighter facing rows of invaders over a red nebula" width="522" height="566" loading="lazy" decoding="async"></div>
+          <details class="game-more">
+            <summary>See another screenshot</summary>
+            <div class="game-preview-image"><img src="./assets/void-invaders-gameplay-2.jpg" alt="Blue laser bolts crossing the battlefield as the lead invader formation breaks up" width="522" height="566" loading="lazy" decoding="async"></div>
+          </details>
+        </article>
+
+        <article class="card game-preview">
+          <div class="game-preview-copy">
+            <h3>Blood Tunnel</h3>
+            <p>Obstacle dodger</p>
+            <p class="game-controls">Arrows or drag to steer</p>
+            <a class="btn primary" href="./play.html?game=blood-tunnel">Play Blood Tunnel</a>
+          </div>
+          <div class="game-preview-image"><img src="./assets/blood-tunnel-gameplay-1.jpg" alt="A shielded craft steering past spiked obstacles inside a red artery" width="502" height="636" loading="lazy" decoding="async"></div>
+          <details class="game-more">
+            <summary>See another screenshot</summary>
+            <div class="game-preview-image"><img src="./assets/blood-tunnel-gameplay-2.jpg" alt="The craft lining up around more debris in the Fresh Artery stage" width="502" height="636" loading="lazy" decoding="async"></div>
+          </details>
+        </article>
+
+        <article class="card game-preview">
+          <div class="game-preview-copy">
+            <h3>Bone Breaker</h3>
+            <p>Brick breaker</p>
+            <p class="game-controls">Arrows, mouse, or touch</p>
+            <a class="btn primary" href="./play.html?game=bone-breaker">Play Bone Breaker</a>
+          </div>
+          <div class="game-preview-image"><img src="./assets/bone-breaker-gameplay-1.jpg" alt="A glowing ball just above a bone paddle beneath a wall of bone bricks" width="522" height="566" loading="lazy" decoding="async"></div>
+          <details class="game-more">
+            <summary>See another screenshot</summary>
+            <div class="game-preview-image"><img src="./assets/bone-breaker-gameplay-2.jpg" alt="The ball in flight after removing part of the wall and charging Soulfire" width="522" height="566" loading="lazy" decoding="async"></div>
+          </details>
+        </article>
+
+        <article class="card game-preview">
+          <div class="game-preview-copy">
+            <h3>Undead Arena</h3>
+            <p>Top-down survival shooter</p>
+            <p class="game-controls">Mouse or touch to aim</p>
+            <a class="btn primary" href="./play.html?game=undead-arena">Play Undead Arena</a>
+          </div>
+          <div class="game-preview-image"><img src="./assets/undead-arena-gameplay-1.jpg" alt="A survivor surrounded by supplies on the hospital floor" width="638" height="439" loading="lazy" decoding="async"></div>
+          <details class="game-more">
+            <summary>See another screenshot</summary>
+            <div class="game-preview-image"><img src="./assets/undead-arena-gameplay-2.jpg" alt="A zombie approaching the survivor from the far end of the hospital room" width="638" height="439" loading="lazy" decoding="async"></div>
+          </details>
+        </article>
+
+        <article class="card game-preview">
+          <div class="game-preview-copy">
+            <h3>Serpent Sin</h3>
+            <p>Snake survival</p>
+            <p class="game-controls">Arrows or swipe to turn</p>
+            <a class="btn primary" href="./play.html?game=horror-snake">Play Serpent Sin</a>
+          </div>
+          <div class="game-preview-image"><img src="./assets/serpent-sin-gameplay-1.jpg" alt="The serpent beginning its run in a dark graveyard" width="522" height="522" loading="lazy" decoding="async"></div>
+          <details class="game-more">
+            <summary>See another screenshot</summary>
+            <div class="game-preview-image"><img src="./assets/serpent-sin-gameplay-2.jpg" alt="The serpent turning toward a glowing orb between tombstones" width="522" height="522" loading="lazy" decoding="async"></div>
+          </details>
+        </article>
+
+        <article class="card game-preview">
+          <div class="game-preview-copy">
+            <h3>Graveyard Crossing</h3>
+            <p>Lane-crossing arcade game</p>
+            <p class="game-controls">Arrows or swipe to move</p>
+            <a class="btn primary" href="./play.html?game=graveyard-crossing">Play Graveyard Crossing</a>
+          </div>
+          <div class="game-preview-image"><img src="./assets/graveyard-crossing-gameplay-1.jpg" alt="The crossing at night with lanes of traffic, river hazards, and graves at the top" width="482" height="514" loading="lazy" decoding="async"></div>
+          <details class="game-more">
+            <summary>See another screenshot</summary>
+            <div class="game-preview-image"><img src="./assets/graveyard-crossing-gameplay-2.jpg" alt="Ambulances and buses moving across the road as the player prepares another crossing" width="482" height="514" loading="lazy" decoding="async"></div>
+          </details>
+        </article>
       </div>
-      <div class="gaming-video-frame">
-        <iframe
-          src="https://www.youtube.com/embed/vxGoCVcTxy8"
-          title="PS2 Jackass game on Sonic Nova Gaming"
-          width="330" height="587"
-          loading="lazy"
-          referrerpolicy="strict-origin-when-cross-origin"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowfullscreen>
-        </iframe>
+    </section>
+
+    <section class="section alt gaming-shorts" aria-labelledby="gaming-shorts-title">
+      <div class="studio-section-heading">
+        <h2 id="gaming-shorts-title">Sonic Nova Gaming on YouTube</h2>
+        <a class="btn primary" href="https://www.youtube.com/@SonicNovaGaming" target="_blank" rel="noopener">Visit the YouTube channel</a>
+      </div>
+      <div class="gaming-shorts-grid">
+        <article class="video-card gaming-short" aria-labelledby="gaming-video-title">
+          <div class="gaming-video-frame">
+            <iframe
+              src="https://www.youtube.com/embed/vxGoCVcTxy8"
+              title="PS2 Jackass game on Sonic Nova Gaming"
+              width="330" height="587"
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <h3 id="gaming-video-title">Remember the PS2 Jackass game?</h3>
+          <a class="studio-text-link" href="https://www.youtube.com/shorts/vxGoCVcTxy8" target="_blank" rel="noopener" aria-label="Open on YouTube: Remember the PS2 Jackass game?">Open on YouTube <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="video-card gaming-short" aria-labelledby="gaming-gta-video-title">
+          <div class="gaming-video-frame">
+            <iframe
+              src="https://www.youtube.com/embed/bTPAdpiJWL0"
+              title="GTA 6 vs. The Simpsons: Hit &amp; Run on Sonic Nova Gaming"
+              width="330" height="587"
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <h3 id="gaming-gta-video-title">GTA 6 vs. The Simpsons: Hit &amp; Run</h3>
+          <a class="studio-text-link" href="https://www.youtube.com/shorts/bTPAdpiJWL0" target="_blank" rel="noopener" aria-label="Open on YouTube: GTA 6 vs. The Simpsons: Hit &amp; Run">Open on YouTube <span aria-hidden="true">↗</span></a>
+        </article>
       </div>
     </section>
   </main>
