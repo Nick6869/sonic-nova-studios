@@ -161,16 +161,16 @@
 
 .studio-hero {
   display: grid;
-  grid-template-columns: minmax(0, 0.76fr) minmax(0, 1.24fr);
+  grid-template-columns: minmax(0, 0.89fr) minmax(0, 1.11fr);
   align-items: center;
   gap: clamp(1.35rem, 4vw, 4rem);
-  padding: clamp(2.15rem, 6.4vw, 6rem) var(--edge);
+  padding: clamp(2.15rem, 5vw, 4.75rem) var(--edge);
   background: radial-gradient(ellipse at 72% 35%, #261837, transparent 70%), #0b0e18;
   border-bottom: 1px solid var(--line);
 }
 
 .studio-hero h1 {
-  font-size: clamp(2.8rem, 5.45vw, 5.25rem);
+  font-size: clamp(2.8rem, 5vw, 4.85rem);
   line-height: 0.9;
   margin: 0.65rem 0 1.2rem;
 }
@@ -665,6 +665,10 @@
   font-size: clamp(1.1rem, 2vw, 1.35rem);
 }
 
+.studio-contact .contact-card > a {
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 1090px) {
   .studio-page .game-preview-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -675,6 +679,10 @@
   .studio-page .site-header {
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 0.45rem;
+  }
+
+  .studio-contact .contact-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .studio-page .main-nav {
