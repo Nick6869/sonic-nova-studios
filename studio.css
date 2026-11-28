@@ -706,6 +706,12 @@
   margin-top: 0.4rem;
 }
 
+.summer-santa-feature .mascot-feature-cover img,
+.books-screamlings-link .satire-cover img {
+  width: 100%;
+  height: auto;
+}
+
 .books-screamlings-link .satire-card {
   max-width: 600px;
 }
