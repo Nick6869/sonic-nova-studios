@@ -6,8 +6,10 @@
   <title>Sports | Sonic Nova Studios</title>
   <meta name="description" content="Sonic Nova Studios is a proud producer of the Parlay or Die Podcast." />
   <link rel="stylesheet" href="style.css?v=19" />
+  <link rel="stylesheet" href="studio.css?v=1" />
+  <script src="studio-nav.js?v=1" defer></script>
 </head>
-<body>
+<body class="studio-page studio-sports">
   <header class="site-header">
     <a class="logo-wrap" href="./index.html" aria-label="Sonic Nova Studios home">
       <span class="logo-mark" aria-hidden="true">
@@ -19,7 +21,8 @@
       </span>
     </a>
 
-    <nav class="main-nav" aria-label="Primary navigation">
+    <button class="studio-menu-toggle" type="button" aria-expanded="false" aria-controls="studio-navigation" hidden>Menu</button>
+    <nav class="main-nav" id="studio-navigation" aria-label="Primary navigation">
       <a href="./index.html">Home</a>
       <a href="./games.html">Games</a>
       <a href="./media.html">Media</a>
@@ -36,20 +39,56 @@
       <p>Sonic Nova Studios is a proud producer of the Parlay or Die Podcast</p>
     </section>
 
-    <section class="section" aria-labelledby="podcast-title">
-      <article class="feature-panel">
-        <div class="podcast-marks">
-          <img class="podcast-football-logo" src="./assets/parlay-or-die-football.jpg" alt="Parlay or Die football logo on a stadium field" width="960" height="960" decoding="async">
-          <img class="podcast-state-logo" src="./assets/parlay-or-die-west-virginia.jpg" alt="Parlay or Die monogram over a map of West Virginia" width="960" height="960" decoding="async">
+    <section class="section podcast-feature" aria-labelledby="podcast-title">
+      <img class="podcast-lead" src="./assets/parlay-or-die-football.jpg" alt="Parlay or Die football logo on a stadium field" width="960" height="960" decoding="async">
+      <div>
+        <h2 id="podcast-title">Parlay or Die Podcast</h2>
+        <p>Sports talk, fight interviews, and The Unruly Show from Parlay or Die Productions.</p>
+        <div class="studio-actions">
+          <a class="btn primary" href="https://www.youtube.com/channel/UCTgyCg3mTaax8WOXRcFsPLg" target="_blank" rel="noopener">Parlay or Die on YouTube</a>
+          <a class="btn ghost" href="https://www.facebook.com/profile.php?id=61569410754397" target="_blank" rel="noopener">Follow on Facebook</a>
         </div>
-        <div class="feature-copy">
-          <h2 id="podcast-title">Parlay or Die Podcast</h2>
-          <div class="contact-actions">
-            <a class="btn primary" href="https://www.youtube.com/channel/UCTgyCg3mTaax8WOXRcFsPLg" target="_blank" rel="noopener">Watch on YouTube</a>
-            <a class="btn ghost" href="https://www.facebook.com/profile.php?id=61569410754397" target="_blank" rel="noopener">Follow on Facebook</a>
+        <div class="podcast-production">
+          <img src="./assets/parlay-or-die-west-virginia.jpg" alt="" width="960" height="960" loading="lazy" decoding="async">
+          <p><strong>Parlay or Die Productions</strong><br>A West Virginia sports content production company.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt podcast-videos" aria-labelledby="podcast-videos-title">
+      <h2 id="podcast-videos-title">Watch Parlay or Die</h2>
+      <div class="video-grid">
+        <article class="video-card">
+          <div class="video-embed">
+            <iframe
+              src="https://www.youtube.com/embed/gf5PihhotZE?start=371"
+              title="Chase Morgan before NLC 49 on YouTube"
+              width="640" height="360"
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen>
+            </iframe>
           </div>
-        </div>
-      </article>
+          <h3>Chase Morgan before NLC 49</h3>
+          <a class="studio-text-link" href="https://www.youtube.com/watch?v=gf5PihhotZE&amp;t=371s" target="_blank" rel="noopener">Open on YouTube at 6:11</a>
+        </article>
+        <article class="video-card">
+          <div class="video-embed">
+            <iframe
+              src="https://www.youtube.com/embed/aDchAIqGmrA?start=879"
+              title="The Unruly Show: Spot the Ball and Blow the Whistle on YouTube"
+              width="640" height="360"
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <h3>The Unruly Show: Spot the Ball and Blow the Whistle</h3>
+          <a class="studio-text-link" href="https://www.youtube.com/watch?v=aDchAIqGmrA&amp;t=879s" target="_blank" rel="noopener">Open on YouTube at 14:39</a>
+        </article>
+      </div>
     </section>
   </main>
 

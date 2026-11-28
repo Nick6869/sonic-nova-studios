@@ -9,8 +9,10 @@
     content="Sonic Nova Studios creates games, books, music, videos, sports podcasts, and merchandise with a horror-arcade edge."
   />
   <link rel="stylesheet" href="style.css?v=20" />
+  <link rel="stylesheet" href="studio.css?v=1" />
+  <script src="studio-nav.js?v=1" defer></script>
 </head>
-<body class="home-page">
+<body class="studio-page studio-index home-page">
   <header class="site-header">
     <a class="logo-wrap" href="./index.html" aria-label="Sonic Nova Studios home">
       <span class="logo-mark" aria-hidden="true">
@@ -23,7 +25,8 @@
       </span>
     </a>
 
-    <nav class="main-nav" aria-label="Primary navigation">
+    <button class="studio-menu-toggle" type="button" aria-expanded="false" aria-controls="studio-navigation" hidden>Menu</button>
+    <nav class="main-nav" id="studio-navigation" aria-label="Primary navigation">
       <a class="active" aria-current="page" href="./index.html">Home</a>
       <a href="./games.html">Games</a>
       <a href="./media.html">Media</a>
@@ -35,113 +38,74 @@
   </header>
 
   <main>
-    <section class="hero" aria-label="Sonic Nova Studios introduction">
-      <div class="hero-media" aria-hidden="true"></div>
-
-      <div class="hero-content">
-        <span class="eyebrow">Independent creative studio</span>
-        <h1>Strange ideas, original media, and spooky little worlds.</h1>
-        <p>
-          Play our horror arcade, discover original books and music, catch the Parlay or Die Podcast, and shop Sonic Nova designs.
-        </p>
-
-        <div class="hero-actions" aria-label="Featured pages">
-          <a class="btn primary" href="./games.html#game-previews-title">Play Arcade of Horror</a>
-          <a class="btn ghost" href="./sports.html">Parlay or Die Podcast</a>
-          <a class="btn ghost" href="./merch.html">Shop merch</a>
+    <section class="studio-hero" aria-labelledby="studio-home-title">
+      <div class="studio-hero-copy">
+        <p class="studio-kicker">Independent games, books &amp; media</p>
+        <h1 id="studio-home-title">Horror games.<br><em>Strange stories.</em></h1>
+        <p>Play eight free browser games in the Arcade of Horror, from Flappy Bat to Undead Arena.</p>
+        <div class="studio-actions">
+          <a class="btn primary" href="./games.html#game-previews-title">Play Arcade of Horror <span aria-hidden="true">↗</span></a>
+          <a class="studio-text-link" href="#studio-highlights">More from the studio <span aria-hidden="true">↓</span></a>
         </div>
       </div>
+      <a class="studio-hero-art" href="./games.html#game-previews-title" aria-label="Browse all eight Arcade of Horror games">
+        <img src="./arcade-of-horror/hub-assets/background.webp" alt="" width="1672" height="941" fetchpriority="high">
+      </a>
     </section>
 
-    <section class="section alt" aria-labelledby="studio-highlights">
-      <div class="section-header">
-        <h2 id="studio-highlights">Featured from the studio</h2>
-      </div>
-
-      <article class="feature-panel home-arcade-feature">
-        <div class="feature-copy">
-          <h3>Arcade of Horror</h3>
-          <p>Dodge skull pillars in Flappy Bat, leap through cursed platforms in Hell Climb, or pick from six more games. All eight play right in your browser.</p>
-          <div class="home-feature-actions">
-            <a class="btn primary" href="./games.html#game-previews-title">Choose a game</a>
-          </div>
-        </div>
-        <div class="home-arcade-shots">
-          <figure>
-            <img src="./assets/flappy-bat-gameplay-2.jpg" alt="A bat flying toward a gap between skull pillars" width="522" height="566" loading="lazy" decoding="async">
-            <figcaption>Flappy Bat</figcaption>
-          </figure>
-          <figure>
-            <img src="./assets/hell-climb-gameplay-2.jpg" alt="A character jumping and firing upward beneath a full moon" width="522" height="566" loading="lazy" decoding="async">
-            <figcaption>Hell Climb</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <div class="home-spotlight-grid">
-        <article class="card home-spotlight">
-          <img class="home-book-cover" src="./assets/Screamlings5.jpg" alt="The Mascot Suit book cover" loading="lazy" decoding="async">
-          <div class="home-spotlight-copy">
-            <p>Screamlings</p>
+    <section class="section studio-highlights" aria-labelledby="studio-highlights">
+      <h2 id="studio-highlights">Featured from the studio</h2>
+      <div class="studio-spotlights">
+        <article class="studio-spotlight spotlight-book">
+          <a class="spotlight-art" href="./books.html#mascot-sample" aria-label="Read a sample"><img src="./assets/Screamlings5.jpg" alt="" loading="lazy" decoding="async"></a>
+          <div class="spotlight-copy">
+            <p class="studio-kicker">Screamlings</p>
             <h3>The Mascot Suit</h3>
-            <p>A stolen mascot suit starts roaming the school halls all by itself.</p>
-            <a class="btn ghost small" href="./books.html#screamlings-library">See the book and preview</a>
+            <p>A stolen mascot suit starts roaming the school halls on its own.</p>
+            <a class="studio-text-link" href="./books.html#mascot-sample">Read a sample <span aria-hidden="true">↗</span></a>
           </div>
         </article>
-
-        <article class="card home-spotlight">
-          <img class="podcast-football-logo" src="./assets/parlay-or-die-football.jpg" alt="" width="960" height="960" loading="lazy" decoding="async">
-          <div class="home-spotlight-copy">
-            <p>Sports podcast</p>
+        <article class="studio-spotlight spotlight-music">
+          <a class="spotlight-art" href="./media.html#miracle-over-the-mojave" aria-label="Listen and watch"><img src="./assets/miracle-over-the-mojave-cover.jpg" alt="" loading="lazy" decoding="async"></a>
+          <div class="spotlight-copy">
+            <p class="studio-kicker">Music</p>
+            <h3>Miracle Over the Mojave</h3>
+            <p>Reborn of Conviction’s acoustic release and the accompanying music video.</p>
+            <a class="studio-text-link" href="./media.html#miracle-over-the-mojave">Listen and watch <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+        <article class="studio-spotlight spotlight-sports">
+          <a class="spotlight-art" href="./sports.html#podcast-videos-title" aria-label="Watch Parlay or Die"><img src="./assets/parlay-or-die-football.jpg" alt="" loading="lazy" decoding="async"></a>
+          <div class="spotlight-copy">
+            <p class="studio-kicker">Sports</p>
             <h3>Parlay or Die</h3>
-            <p>Catch the show on YouTube and follow Parlay or Die on Facebook.</p>
-            <a class="btn ghost small" href="./sports.html">Find the podcast</a>
+            <p>Watch the studio-produced sports podcast and fight interviews.</p>
+            <a class="studio-text-link" href="./sports.html#podcast-videos-title">Watch Parlay or Die <span aria-hidden="true">↗</span></a>
           </div>
         </article>
       </div>
     </section>
 
-    <section class="section home-directory" aria-label="Explore Sonic Nova Studios">
-      <div class="section-header">
-        <h2>Explore the studio</h2>
+    <section class="section studio-home-satire" aria-labelledby="home-satire-title">
+      <div class="home-satire-copy">
+        <p class="studio-kicker">Political satire</p>
+        <h2 id="home-satire-title">A comic and a very different Bible</h2>
+        <p>Baby Trump: The Comic and The Bible as Told by Trump take two different swings at Donald Trump.</p>
+        <a class="btn ghost" href="./books.html#political-satire">Explore the satire books</a>
       </div>
-
-      <div class="directory-grid">
-        <a class="card directory-card" href="./games.html">
-          <img src="./arcade-of-horror/hub-assets/background.webp" alt="" loading="lazy" decoding="async">
-          <span class="credit-label">Games</span>
-          <h3>Arcade of Horror</h3>
-          <p>Eight horror arcade games you can play in your browser.</p>
-        </a>
-
-        <a class="card directory-card" href="./media.html">
-          <img src="./assets/studio-background.jpg" alt="" loading="lazy" decoding="async">
-          <span class="credit-label">Media</span>
-          <h3>Music, videos, and socials</h3>
-          <p>Spotify tracks, YouTube embeds, and social channels in one place.</p>
-        </a>
-
-        <a class="card directory-card" href="./sports.html">
-          <img class="podcast-directory-art" src="./assets/parlay-or-die-west-virginia.jpg" alt="" width="960" height="960" loading="lazy" decoding="async">
-          <span class="credit-label">Sports</span>
-          <h3>Parlay or Die Podcast</h3>
-          <p>Find the show on YouTube and Facebook.</p>
-        </a>
-
-        <a class="card directory-card" href="./books.html">
-          <img src="./assets/Screamlings5.jpg" alt="The Mascot Suit cover" loading="lazy">
-          <span class="credit-label">Books</span>
-          <h3>Screamlings and other releases</h3>
-          <p>The full Screamlings lineup, preview pages, White Light, and coloring books.</p>
-        </a>
-
-        <a class="card directory-card" href="./merch.html#merch-collections">
-          <img class="merch-preview-art" src="./assets/rb-plants-judging-me.jpg" alt="My Plants Are Judging Me sticker" width="600" height="600" loading="lazy" decoding="async">
-          <span class="credit-label">Merch</span>
-          <h3>Shop Redbubble</h3>
-          <p>Explore ten collections spanning cryptids, comics, horror, and more.</p>
-        </a>
+      <div class="home-satire-art">
+        <a href="https://www.amazon.com/dp/B0HPKK56CW" target="_blank" rel="noopener"><img src="./assets/baby-trump-comic.jpg" alt="Baby Trump: The Comic on Amazon" loading="lazy" decoding="async"></a>
+        <a href="https://www.amazon.com/dp/B0HFK8T8Q9?binding=kindle_edition&amp;ref=dbs_dp_rwt_sb_pc_tkin" target="_blank" rel="noopener"><img src="./assets/trump-bible-genesis.jpg" alt="The Bible as Told by Trump series on Amazon" loading="lazy" decoding="async"></a>
       </div>
+    </section>
+
+    <section class="section studio-home-merch" aria-labelledby="home-merch-title">
+      <img src="./assets/rb-plants-judging-me.jpg" alt="My Plants Are Judging Me design" width="600" height="600" loading="lazy" decoding="async">
+      <div>
+        <h2 id="home-merch-title">Studio designs on Redbubble</h2>
+        <p>Browse ten collections, from cryptids and horror to cute comics and memes.</p>
+      </div>
+      <a class="btn ghost" href="./merch.html#merch-collections">Browse collections</a>
     </section>
   </main>
 

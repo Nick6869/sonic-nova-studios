@@ -6,8 +6,10 @@
   <title>Media | Sonic Nova Studios</title>
   <meta name="description" content="Music, videos, and social channels from Sonic Nova Studios." />
   <link rel="stylesheet" href="style.css?v=21" />
+  <link rel="stylesheet" href="studio.css?v=1" />
+  <script src="studio-nav.js?v=1" defer></script>
 </head>
-<body>
+<body class="studio-page studio-media">
   <header class="site-header">
     <a class="logo-wrap" href="./index.html" aria-label="Sonic Nova Studios home">
       <span class="logo-mark" aria-hidden="true">
@@ -19,7 +21,8 @@
       </span>
     </a>
 
-    <nav class="main-nav" aria-label="Primary navigation">
+    <button class="studio-menu-toggle" type="button" aria-expanded="false" aria-controls="studio-navigation" hidden>Menu</button>
+    <nav class="main-nav" id="studio-navigation" aria-label="Primary navigation">
       <a href="./index.html">Home</a>
       <a href="./games.html">Games</a>
       <a class="active" aria-current="page" href="./media.html">Media</a>
@@ -38,44 +41,42 @@
     </section>
 
     <section class="section music-release" aria-labelledby="miracle-over-the-mojave">
-      <div class="section-header">
-        <span class="eyebrow">Music</span>
-        <h2 id="miracle-over-the-mojave">Miracle Over the Mojave</h2>
-      </div>
-
-      <div class="video-grid">
-        <article class="video-card">
+      <div class="release-feature">
+        <div class="release-info">
+          <img src="./assets/miracle-over-the-mojave-cover.jpg" alt="Miracle Over the Mojave (Acoustic Version) cover" loading="lazy" decoding="async">
+          <div>
+            <p class="studio-kicker">Acoustic single</p>
+            <h2 id="miracle-over-the-mojave">Miracle Over the Mojave</h2>
+            <p>Reborn of Conviction</p>
+          </div>
+        </div>
+        <article class="video-card release-video">
+          <div class="video-embed">
+            <iframe
+              src="https://www.youtube.com/embed/SLmFyGTb0p0"
+              title="Miracle Over the Mojave music video on YouTube"
+              width="640" height="360"
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <a class="studio-text-link" href="https://youtu.be/SLmFyGTb0p0?si=0oIZYgpQK3goS02Y" target="_blank" rel="noopener">Watch the music video on YouTube</a>
+        </article>
+        <div class="release-audio">
           <div class="spotify-embed">
             <iframe
               src="https://open.spotify.com/embed/album/0HJGy4IB0EEhqWkHcV63Uv"
               title="Miracle Over the Mojave (Acoustic Version) on Spotify"
-              width="100%"
               height="352"
-              frameborder="0"
               loading="lazy"
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
               allowfullscreen>
             </iframe>
           </div>
-          <a class="btn ghost small" href="https://open.spotify.com/album/0HJGy4IB0EEhqWkHcV63Uv" target="_blank" rel="noopener">Listen on Spotify</a>
-        </article>
-
-        <article class="video-card">
-          <div class="video-embed">
-            <iframe
-              width="100%"
-              height="315"
-              src="https://www.youtube.com/embed/SLmFyGTb0p0"
-              title="Miracle Over the Mojave music video on YouTube"
-              frameborder="0"
-              loading="lazy"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              referrerpolicy="strict-origin-when-cross-origin"
-              allowfullscreen>
-            </iframe>
-          </div>
-          <a class="btn ghost small" href="https://www.youtube.com/watch?v=SLmFyGTb0p0" target="_blank" rel="noopener">Watch on YouTube</a>
-        </article>
+          <a class="btn ghost" href="https://open.spotify.com/album/0HJGy4IB0EEhqWkHcV63Uv?si=be7372365391490e" target="_blank" rel="noopener">Listen on Spotify</a>
+        </div>
       </div>
     </section>
 

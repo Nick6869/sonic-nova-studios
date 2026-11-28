@@ -6,8 +6,10 @@
   <title>Merch | Sonic Nova Studios</title>
   <meta name="description" content="Sonic Nova Studios merch on Redbubble." />
   <link rel="stylesheet" href="style.css?v=19" />
+  <link rel="stylesheet" href="studio.css?v=1" />
+  <script src="studio-nav.js?v=1" defer></script>
 </head>
-<body>
+<body class="studio-page studio-merch">
   <header class="site-header">
     <a class="logo-wrap" href="./index.html" aria-label="Sonic Nova Studios home">
       <span class="logo-mark" aria-hidden="true">
@@ -19,7 +21,8 @@
       </span>
     </a>
 
-    <nav class="main-nav" aria-label="Primary navigation">
+    <button class="studio-menu-toggle" type="button" aria-expanded="false" aria-controls="studio-navigation" hidden>Menu</button>
+    <nav class="main-nav" id="studio-navigation" aria-label="Primary navigation">
       <a href="./index.html">Home</a>
       <a href="./games.html">Games</a>
       <a href="./media.html">Media</a>
@@ -49,8 +52,21 @@
         </div>
       </div>
 
+      <nav class="section-jump-links collection-index" aria-label="Redbubble collections">
+        <a href="#collection-paranormal">Paranormal States</a>
+        <a href="#collection-lovecraft">Lovecraft</a>
+        <a href="#collection-pop-culture">Pop Culture</a>
+        <a href="#collection-chibi">Chibi</a>
+        <a href="#collection-comics">Comic Style</a>
+        <a href="#collection-memes">Meme</a>
+        <a href="#collection-kings-tower">King’s Tower</a>
+        <a href="#collection-grim-reefer">Grim Reefer</a>
+        <a href="#collection-political">Political</a>
+        <a href="#collection-holiday">Holiday Horror</a>
+      </nav>
+
       <div class="merch-collections">
-        <article class="card collection-card">
+        <article class="card collection-card" id="collection-paranormal">
           <div class="collection-heading">
             <h3>Paranormal States Collection</h3>
             <a class="btn ghost small" href="https://www.redbubble.com/people/Nyoung665/shop?collections=4468582" target="_blank" rel="noopener" aria-label="Shop Paranormal States Collection on Redbubble">Shop collection</a>
@@ -66,7 +82,7 @@
             </a>
           </div>
         </article>
-        <article class="card collection-card">
+        <article class="card collection-card" id="collection-lovecraft">
           <div class="collection-heading">
             <h3>Lovecraft Collection</h3>
             <a class="btn ghost small" href="https://www.redbubble.com/people/Nyoung665/shop?collections=4541896" target="_blank" rel="noopener" aria-label="Shop Lovecraft Collection on Redbubble">Shop collection</a>
@@ -82,7 +98,7 @@
             </a>
           </div>
         </article>
-        <article class="card collection-card">
+        <article class="card collection-card" id="collection-pop-culture">
           <div class="collection-heading">
             <h3>Pop Culture Collection</h3>
             <a class="btn ghost small" href="https://www.redbubble.com/people/Nyoung665/shop?collections=4373394" target="_blank" rel="noopener" aria-label="Shop Pop Culture Collection on Redbubble">Shop collection</a>
@@ -98,7 +114,7 @@
             </a>
           </div>
         </article>
-        <article class="card collection-card">
+        <article class="card collection-card" id="collection-chibi">
           <div class="collection-heading">
             <h3>Chibi Collection</h3>
             <a class="btn ghost small" href="https://www.redbubble.com/people/Nyoung665/shop?collections=4429866" target="_blank" rel="noopener" aria-label="Shop Chibi Collection on Redbubble">Shop collection</a>
@@ -114,7 +130,7 @@
             </a>
           </div>
         </article>
-        <article class="card collection-card">
+        <article class="card collection-card" id="collection-comics">
           <div class="collection-heading">
             <h3>Comic Style Collection</h3>
             <a class="btn ghost small" href="https://www.redbubble.com/people/Nyoung665/shop?collections=4522034" target="_blank" rel="noopener" aria-label="Shop Comic Style Collection on Redbubble">Shop collection</a>
@@ -130,7 +146,7 @@
             </a>
           </div>
         </article>
-        <article class="card collection-card">
+        <article class="card collection-card" id="collection-memes">
           <div class="collection-heading">
             <h3>Meme Collection</h3>
             <a class="btn ghost small" href="https://www.redbubble.com/people/Nyoung665/shop?collections=4378591" target="_blank" rel="noopener" aria-label="Shop Meme Collection on Redbubble">Shop collection</a>
@@ -146,7 +162,7 @@
             </a>
           </div>
         </article>
-        <article class="card collection-card">
+        <article class="card collection-card" id="collection-kings-tower">
           <div class="collection-heading">
             <h3>King's Tower</h3>
             <a class="btn ghost small" href="https://www.redbubble.com/people/Nyoung665/shop?collections=4604797" target="_blank" rel="noopener" aria-label="Shop King's Tower on Redbubble">Shop collection</a>
@@ -162,7 +178,7 @@
             </a>
           </div>
         </article>
-        <article class="card collection-card">
+        <article class="card collection-card" id="collection-grim-reefer">
           <div class="collection-heading">
             <h3>Grim Reefer Collection</h3>
             <a class="btn ghost small" href="https://www.redbubble.com/people/Nyoung665/shop?collections=4407624" target="_blank" rel="noopener" aria-label="Shop Grim Reefer Collection on Redbubble">Shop collection</a>
@@ -178,7 +194,7 @@
             </a>
           </div>
         </article>
-        <article class="card collection-card">
+        <article class="card collection-card" id="collection-political">
           <div class="collection-heading">
             <h3>Political Collection</h3>
             <a class="btn ghost small" href="https://www.redbubble.com/people/Nyoung665/shop?collections=4361075" target="_blank" rel="noopener" aria-label="Shop Political Collection on Redbubble">Shop collection</a>
@@ -194,7 +210,7 @@
             </a>
           </div>
         </article>
-        <article class="card collection-card">
+        <article class="card collection-card" id="collection-holiday">
           <div class="collection-heading">
             <h3>Holiday Horror Collection</h3>
             <a class="btn ghost small" href="https://www.redbubble.com/people/Nyoung665/shop?collections=4359083" target="_blank" rel="noopener" aria-label="Shop Holiday Horror Collection on Redbubble">Shop collection</a>
