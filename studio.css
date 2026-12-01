@@ -1192,3 +1192,12 @@
     scroll-behavior: auto;
   }
 }
+
+.product-cover-natural {
+  aspect-ratio: auto;
+}
+
+.product-cover-natural img {
+  display: block;
+  height: auto;
+}
