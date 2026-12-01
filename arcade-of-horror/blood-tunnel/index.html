@@ -4,10 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Blood Tunnel</title>
-  <link rel="stylesheet" href="style.css?v=36" />
+  <link rel="stylesheet" href="style.css?v=38" />
   <link rel="stylesheet" href="../app-assets/leaderboard.css?v=2" />
   <link rel="stylesheet" href="../app-assets/daily-rewards.css" />
-  <link rel="stylesheet" href="../app-assets/arcade-ux.css?v=4" />
+  <link rel="stylesheet" href="../app-assets/arcade-ux.css?v=8" />
 </head>
 <body>
   <section id="title-screen" class="title-screen">
@@ -76,22 +76,26 @@
     <div>Best <strong id="bestVal">0</strong></div>
     <div>Depth <strong id="depthVal">0m</strong></div>
     <div>Shield <strong id="shieldVal">0</strong></div>
-    <div>Heat <strong id="heatVal">0%</strong></div>
+    <div class="blood-heat blood-heat-keyboard">Fire <kbd>J</kbd> <meter id="heatMeter" min="0" max="100" low="62" high="78" optimum="0" value="0" aria-label="Weapon heat"></meter><strong id="heatVal">0%</strong></div>
     <div class="wide-stat">Rite <strong id="run-goal">--</strong></div>
     <div class="wide-stat">Pact <strong id="run-pact">None</strong></div>
     <div class="wide-stat">Zone <strong id="run-zone">Fresh</strong></div>
     <div class="hud-buttons">
-      <button id="menu-button" type="button">Menu</button>
+      <button id="menu-button" type="button">Game title</button>
       <button id="pause-button" type="button">Pause</button>
-      <button id="restart" type="button">Restart</button>
+      <button id="restart" type="button">Retry</button>
     </div>
+    <p id="descent-hint" class="descent-hint" hidden></p>
   </header>
 
   <main class="wrap game-shell" hidden>
     <canvas id="game" width="600" height="760" aria-label="Blood Tunnel endless runner"></canvas>
     <div class="mobile-controls" aria-label="Mobile controls">
       <button id="touch-left" type="button" aria-label="Move left">&lt;</button>
-      <button id="touch-fire" type="button">Fire</button>
+      <div class="blood-fire-control">
+        <button id="touch-fire" type="button" aria-describedby="touch-heat">Fire</button>
+        <div class="blood-heat"><meter id="touchHeatMeter" min="0" max="100" low="62" high="78" optimum="0" value="0" aria-label="Weapon heat"></meter><strong id="touch-heat">0%</strong></div>
+      </div>
       <button id="touch-dash" type="button">Dash</button>
       <button id="touch-right" type="button" aria-label="Move right">&gt;</button>
     </div>
@@ -102,11 +106,12 @@
     <div class="panel">
       <h2 id="over-title">GAME OVER</h2>
       <p>Final Score: <span id="final-score">0</span></p>
-      <p id="final-summary">Depth 0m</p>
+      <p id="final-summary"></p>
+      <p id="final-rite"></p>
       <div id="final-recap" class="recap-grid"></div>
       <div class="overlay-buttons">
-        <button id="play-again" type="button">Play Again</button>
-        <button id="back-title" type="button">Title Screen</button>
+        <button id="play-again" type="button">Retry</button>
+        <button id="back-title" type="button">Game title</button>
       </div>
     </div>
   </div>
@@ -117,8 +122,8 @@
       <div class="overlay-buttons">
         <button id="resume-game" type="button">Resume</button>
         <button id="pause-sound-toggle" type="button">Sound: On</button>
-        <button id="pause-restart" type="button">Restart</button>
-        <button id="pause-main-menu" type="button">Main Menu</button>
+        <button id="pause-restart" type="button">Retry</button>
+        <button id="pause-main-menu" type="button">Game title</button>
       </div>
     </div>
   </div>
@@ -130,8 +135,8 @@
   <script src="../app-assets/leaderboard.js?v=2"></script>
   <script src="../app-assets/daily-rewards.js?v=2"></script>
   <script src="../app-assets/mobile-runtime.js?v=2"></script>
-  <script src="../app-assets/save-data.js?v=2"></script>
-  <script src="../app-assets/arcade-ux.js?v=4"></script>
-  <script src="game.js?v=36" defer></script>
+  <script src="../app-assets/save-data.js?v=3"></script>
+  <script src="../app-assets/arcade-ux.js?v=8"></script>
+  <script src="game.js?v=39" defer></script>
 </body>
 </html>

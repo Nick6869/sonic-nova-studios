@@ -1277,7 +1277,7 @@ function updateTrophyUI() {
     .join("");
   Array.from(trophyListEl.children).forEach((row, index) => {
     const trophy = TROPHIES[index];
-    window.ArcadeUX.trophy(row, earnedTrophies.has(trophy.id), trophy.progress?.());
+    window.ArcadeUX.trophy(row, earnedTrophies.has(trophy.id), trophy.progress?.(), trophy);
   });
 }
 
@@ -1710,11 +1710,8 @@ function applySoundSettings() {
   [muteBtn, menuMuteBtn].forEach((button) => {
     if (button) button.setAttribute("aria-pressed", String(soundSettings.muted));
   });
-  const musicLabel = soundSettings.musicEnabled ? "Music: On" : "Music: Off";
-  menuMusicBtn.textContent = musicLabel;
-  pauseMusicBtn.textContent = musicLabel;
   [menuMusicBtn, pauseMusicBtn].forEach((button) => {
-    if (button) button.setAttribute("aria-pressed", String(soundSettings.musicEnabled));
+    if (button) window.ArcadeUX.musicToggle(button, soundSettings.musicEnabled, soundSettings.muted || soundSettings.volume === 0);
   });
   volumeSlider.value = String(Math.round(soundSettings.volume * 100));
   syncMusicPlayback();
@@ -2223,6 +2220,7 @@ function renderRunRecap(earnedSouls, newBest) {
 
 function showGameOver() {
   if (t_gameOverRevealed) return;
+  const previousBest = best;
   isGameOver = true;
   t_gameOverRevealed = true;
   t_deathImpact = null;
@@ -2251,6 +2249,8 @@ function showGameOver() {
   pauseOverlay.hidden = true;
   updateControlUI();
   updateMenuStats();
+  const reason = t_deathCause[0] + t_deathCause.slice(1).toLowerCase() + ".";
+  window.ArcadeUX.result({ reason, value: score, best: previousBest, label: "Height" });
   setTimeout(() => playAgainBtn.focus(), 0);
 }
 
@@ -3543,6 +3543,12 @@ function generateClassicPlatform(y, prevX, gapUp) {
 
   const dxCap = Math.min(diff.maxDX, dxCapForGap(gapUp));
 
+  if (mode === "classic" && classicSpawnIndex <= 3) {
+    const sign = classicSpawnIndex === 2 ? -1 : 1;
+    const x = clamp(prevX + sign * Math.min(64, dxCap * 0.6), 0, canvas.width - PLATFORM_W);
+    return makePlatform({ x, y, type: "normal" });
+  }
+
   let x;
   if (Math.random() < 0.90 && typeof prevX === "number") {
     x = clamp(prevX + (Math.random() * 2 - 1) * dxCap, 0, canvas.width - PLATFORM_W);
@@ -3701,6 +3707,7 @@ function initTower() {
   overlay.hidden = true;
 
   const base = makePlatform({ x: 270, y: ROUTE_BASE_Y, type: "normal", vx: 0 });
+  t_player.lastLanding = base;
   t_platforms.push(base);
 
   if (mode === "daily") {
@@ -3724,7 +3731,10 @@ function initTower() {
 
       const minGap = activeMinPlatformGap();
       const maxGap = Math.max(minGap + 10, Math.min(diff.maxGap, activeSafeGap()));
-      const gap = minGap + Math.random() * (maxGap - minGap);
+      // Give the opening stones a steady rhythm before the gaps start varying.
+      const gap = mode === "classic" && classicSpawnIndex < 3
+        ? Math.floor(activeSafeGap() * 0.9)
+        : minGap + Math.random() * (maxGap - minGap);
 
       y -= gap;
 
@@ -3883,6 +3893,7 @@ function updateTower() {
         playerBottom < p.y + p.h + LANDING_VERTICAL_GRACE
       ) {
         juiceLanding(p);
+        t_player.lastLanding = p;
         spawnLandingBurst(p);
         const landing = recordPlatformBounce(p);
         let jumpForce = consumeSpringJump();
@@ -5369,6 +5380,8 @@ function getLandingCandidate() {
     if (dy < -LANDING_VERTICAL_GRACE || dy > 230) continue;
 
     const dx = activeHorizontalDistance(playerCx, platformCenterX(p));
+    const framesToLand = (Math.sqrt(t_player.vy ** 2 + 2 * GRAVITY * Math.max(0, dy)) - t_player.vy) / GRAVITY;
+    if (dx > MOVE_SPEED * framesToLand + (p.w + t_player.w) / 2 - LANDING_EDGE_GRACE) continue;
     const typePenalty = p.type === "break" || p.type === "vanish" ? 18 : 0;
     const candidateScore = dy * 1.55 + dx * 0.45 + typePenalty;
     if (candidateScore < bestScore) {
@@ -5381,15 +5394,30 @@ function getLandingCandidate() {
 }
 
 function drawLandingGuide() {
-  const p = getLandingCandidate();
+  const last = t_player.lastLanding;
+  const opening = !isMainMenu && !isGameOver && score < 45 && last;
+  let p;
+  if (opening && t_player.vy <= 0) {
+    for (const candidate of t_platforms) {
+      if (candidate.y >= last.y || !isUsablePlatform(candidate) || pairIsUnsafe(last, candidate)) continue;
+      if (!p || candidate.y > p.y) p = candidate;
+    }
+  }
+  p ??= getLandingCandidate();
   if (!p) return;
 
   const fallUrgency = clamp((t_player.vy - 2) / 7, 0, 1);
   const pulse = 0.76 + Math.sin(gameTime * 0.22) * 0.24;
-  const alpha = (0.12 + fallUrgency * 0.24) * pulse;
+  const alpha = opening ? 0.95 : (0.12 + fallUrgency * 0.24) * pulse;
   const color = p.type === "boost" ? "#ff8a18" : p.type === "moving" ? "#8de7ff" : p.type === "vanish" ? "#c25cff" : "#f8f1df";
 
   ctx.save();
+  if (opening) {
+    ctx.fillStyle = "#160e16";
+    ctx.fillRect(p.x, p.y - 9, p.w, 9);
+    ctx.fillStyle = "#ffe9a8";
+    ctx.fillRect(p.x + 3, p.y - 7, p.w - 6, 4);
+  }
   ctx.globalAlpha = alpha;
   ctx.shadowColor = color;
   ctx.shadowBlur = 18;
@@ -6125,6 +6153,7 @@ function gameLoop(timestamp = 0) {
 }
 
 function startGame() {
+  window.ArcadeUX.clearResult();
   const nextDailyDate = mode === "daily" ? todayLocalStr() : null;
   if (mode === "daily" && nextDailyDate !== activeDailyDate) runSetupReady = false;
   activeDailyDate = nextDailyDate;
@@ -6558,11 +6587,20 @@ initTower();
 showMainMenu();
 gameLoop();
 
-window.ArcadeUX.onPreferences(syncMusicPlayback);
+window.ArcadeUX.onPreferences(applySoundSettings);
 
 window.ArcadeUX.registerGame({
   active: () => !isMainMenu && !isGameOver,
   paused: () => isPaused,
   pause: value => { if (isPaused !== value) togglePause(); },
-  label: modeLabel
+  label: modeLabel,
+  modes: {
+    current: () => mode,
+    select: setMode,
+    options: [
+      ["classic", "Classic", "The balanced climb. Bounce upward and collect souls."],
+      ["daily", "Daily", "Climb today's shared route and try to beat your Daily best."],
+      ["hell", "Hell", "Take on a harsher climb with tougher hazards."]
+    ]
+  }
 });

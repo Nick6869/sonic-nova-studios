@@ -1257,11 +1257,13 @@ html body .hero { min-height: 0; max-width: none; padding: 20px 24px; background
 .collection-meta p { width: auto; padding: 6px 8px; font-size: 11px; letter-spacing: 0; }
 .game-grid { width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .game-card { min-height: 0; background: #10121e; border-radius: 10px; }
-.game-card::after, .card-number, .card-genre, .card-copy > p { display: none; }
+.game-card::after, .card-number, .card-genre { display: none; }
 .card-art { position: relative; inset: auto; z-index: auto; display: block; height: 170px; object-fit: cover; object-position: center top; filter: none; }
 .card-copy { position: relative; inset: auto; padding: 12px; }
-.card-copy h3 { font: 700 17px/1.2 var(--ui); margin-bottom: 10px; }
+.card-copy h3 { font: 700 17px/1.2 var(--ui); margin-bottom: 5px; }
+.card-copy p { min-height: 2.7em; margin-bottom: 10px; font-size: 0.83rem; line-height: 1.35; }
 .card-progress { min-height: 0; margin-bottom: 10px; padding: 6px 8px; }
+.card-progress[hidden], .collection-meta p[hidden] { display: none; }
 @media (max-width: 760px) {
   .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .card-art { height: 140px; }

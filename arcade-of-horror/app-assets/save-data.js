@@ -44,7 +44,7 @@
   function owner(key) {
     if (typeof key !== "string") return null;
     for (const [game, values] of Object.entries(prefixes)) {
-      if (values.some(prefix => key.startsWith(prefix)) || key.startsWith("arcadeDaily:" + game + ":") || key === "aoh:guide:" + game || key === "aoh:trophy-progress:" + game) return game;
+      if (values.some(prefix => key.startsWith(prefix)) || key.startsWith("arcadeDaily:" + game + ":") || key === "aoh:guide:" + game || key === "aoh:keys:" + game || key === "aoh:trophy-progress:" + game) return game;
     }
     return null;
   }

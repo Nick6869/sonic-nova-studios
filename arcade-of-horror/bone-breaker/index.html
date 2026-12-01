@@ -4,10 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Bone Breaker</title>
-  <link rel="stylesheet" href="style.css?v=36" />
+  <link rel="stylesheet" href="style.css?v=38" />
   <link rel="stylesheet" href="../app-assets/leaderboard.css?v=2" />
   <link rel="stylesheet" href="../app-assets/daily-rewards.css" />
-  <link rel="stylesheet" href="../app-assets/arcade-ux.css?v=4" />
+  <link rel="stylesheet" href="../app-assets/arcade-ux.css?v=8" />
 </head>
 <body>
   <header class="hud">
@@ -29,7 +29,8 @@
     <button id="auto-launch" type="button" title="Automatically launch held balls">Auto Launch: Off</button>
     <button id="trophies" type="button" title="View trophies" aria-expanded="false" aria-controls="trophy-overlay">Trophies <span id="trophy-count">0/50</span></button>
     <button id="pause" type="button" title="Pause">Pause</button>
-    <button id="restart" type="button" title="Restart">Restart</button>
+    <button id="restart" type="button" title="Retry">Retry</button>
+    <p id="bone-launch-prompt" class="bone-launch-prompt" hidden></p>
   </header>
 
   <main class="wrap">
@@ -84,8 +85,8 @@
           <p id="overlay-copy" class="overlay-copy">The crypt seals shut... unless you break it open again.</p>
           <div id="run-stats" class="run-stats hidden" aria-live="polite"></div>
           <div id="upgrade-select" class="upgrade-select hidden" aria-label="Choose a relic"></div>
-          <button id="play-again" type="button">Play Again</button>
-          <button id="quick-retry" class="secondary-button hidden" type="button">Quick Retry Same Vow</button>
+          <button id="play-again" type="button">Retry</button>
+          <button id="game-title" class="secondary-button" type="button" hidden>Game title</button>
           <button id="continue-endless" class="secondary-button hidden" type="button">Continue Endless Night</button>
         </div>
       </div>
@@ -98,6 +99,12 @@
           <button id="close-trophies" type="button">Close</button>
         </div>
       </div>
+    </div>
+
+    <div id="bone-button-controls" class="bone-button-controls" aria-label="Paddle controls" hidden>
+      <button id="bone-left" type="button" aria-label="Move paddle left">← Left</button>
+      <button id="bone-launch" type="button">Launch</button>
+      <button id="bone-right" type="button" aria-label="Move paddle right">Right →</button>
     </div>
 
     <p class="hint">Move: &larr; &rarr;, A/D, mouse, or touch. Launch clean angles, chase bounties, trigger Ritual with E when charged. Pause: P / Esc.</p>
@@ -184,13 +191,25 @@
     </details>
   </main>
 
+  <div id="pauseMenu" class="aoh-pause-screen" role="dialog" aria-label="Paused" hidden>
+    <div class="aoh-pause-card">
+      <h2>Paused</h2>
+      <div class="aoh-run-actions">
+        <button id="pauseResume" type="button">Resume</button>
+        <button id="pauseRetry" type="button">Retry</button>
+        <button id="pauseTitle" type="button">Game title</button>
+        <button id="bone-control-mode" type="button" aria-pressed="false">Button controls</button>
+      </div>
+    </div>
+  </div>
+
   <script src="../app-assets/developer-mode.js?v=1"></script>
   <script src="../app-assets/leaderboard-config.js"></script>
   <script src="../app-assets/leaderboard.js?v=2"></script>
   <script src="../app-assets/daily-rewards.js?v=2"></script>
   <script src="../app-assets/mobile-runtime.js?v=2"></script>
-  <script src="../app-assets/save-data.js?v=2"></script>
-  <script src="../app-assets/arcade-ux.js?v=4"></script>
-  <script src="game.js?v=36" defer></script>
+  <script src="../app-assets/save-data.js?v=3"></script>
+  <script src="../app-assets/arcade-ux.js?v=8"></script>
+  <script src="game.js?v=41" defer></script>
 </body>
 </html>

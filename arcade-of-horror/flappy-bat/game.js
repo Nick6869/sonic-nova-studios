@@ -603,6 +603,7 @@ let isGameOver = false;
 let runStarted = false;
 let diveHeld = false;
 let runSetNewHigh = false;
+let previousFlightBest = highScore;
 let animationId = null;
 let flapFrames = 0;
 let batFlapPhase = 0;
@@ -828,8 +829,7 @@ function stopMusic() {
 
 function updateMusicButton() {
   if (!btnMusic) return;
-  btnMusic.textContent = `Music: ${musicEnabled ? "On" : "Off"}`;
-  btnMusic.setAttribute("aria-pressed", String(musicEnabled));
+  window.ArcadeUX.musicToggle(btnMusic, musicEnabled);
 }
 
 function loadEffectsSetting() {
@@ -1611,7 +1611,7 @@ function renderAchievementsList() {
 
     row.appendChild(left);
     row.appendChild(right);
-    window.ArcadeUX.trophy(row, isUnlocked(ach.id), ach.progress?.());
+    window.ArcadeUX.trophy(row, isUnlocked(ach.id), ach.progress?.(), ach);
     achListEl.appendChild(row);
   }
 }
@@ -1712,6 +1712,13 @@ function renderShopList() {
   }
 }
 
+function chooseExpedition(id) {
+  selectedExpedition = id;
+  saveSelectedExpedition();
+  updateUI();
+  playSound("power");
+}
+
 function renderExpeditionList() {
   if (!expeditionListEl) return;
 
@@ -1738,12 +1745,7 @@ function renderExpeditionList() {
     button.appendChild(title);
     button.appendChild(tag);
     button.appendChild(desc);
-    button.addEventListener("click", () => {
-      selectedExpedition = expedition.id;
-      saveSelectedExpedition();
-      updateUI();
-      playSound("power");
-    });
+    button.addEventListener("click", () => chooseExpedition(expedition.id));
 
     expeditionListEl.appendChild(button);
   }
@@ -2262,7 +2264,7 @@ function maybeSpawnCoin(pipe) {
   return true;
 }
 
-function spawnPipe(x = canvas.width) {
+function spawnPipe(x = canvas.width, opening = false) {
   if (!pattern || patternRemaining <= 0) pickPattern();
 
   const stepOffset = pattern.steps[patternIndex % pattern.steps.length] ?? 0;
@@ -2270,11 +2272,13 @@ function spawnPipe(x = canvas.width) {
   let gapH = FB_GAP_BASE * pattern.gapMul;
   const gapTighten = clamp(score * 0.48, 0, 32);
   gapH = clamp(gapH - gapTighten + runModifier("gapBonus", 0), MIN_GAP_HEIGHT, 220);
+  if (opening) gapH = 236;
 
   const minGapY = TOP_MARGIN;
   const maxGapY = canvas.height - BOTTOM_MARGIN - gapH;
 
   let gapY = patternBaseGapY + stepOffset;
+  if (opening) gapY = BIRD_START_Y - gapH / 2;
   gapY = clamp(gapY, minGapY, maxGapY);
 
   if (lastGapY != null) {
@@ -2294,7 +2298,7 @@ function spawnPipe(x = canvas.width) {
     oscSpeed: 0
   };
 
-  maybeMakeMovingPipe(pipe);
+  if (!opening) maybeMakeMovingPipe(pipe);
   lastSpawnWasMoving = pipe.isMoving;
 
   fb_pipes.push(pipe);
@@ -2304,7 +2308,18 @@ function spawnPipe(x = canvas.width) {
   if (!spawnedPowerup) {
     maybeSpawnEchoCrystal(pipe);
   }
-  maybeSpawnCoin(pipe);
+  if (opening) {
+    // The center is clear. The three coins lead up to a riskier upper lane.
+    for (let i = 0; i < 3; i++) {
+      coins.push({
+        x: x + FB_PIPE_W / 2 - (2 - i) * 36,
+        y: gapY + gapH * (0.37 - i * 0.085),
+        r: COIN_SIZE, risky: i === 2, spin: i, pulse: i
+      });
+    }
+  } else {
+    maybeSpawnCoin(pipe);
+  }
 
   if (powerCooldownPipes > 0) powerCooldownPipes--;
   if (echoCooldownPipes > 0) echoCooldownPipes--;
@@ -2325,6 +2340,8 @@ function initRun() {
   runStarted = false;
   setDiveHeld(false);
   runSetNewHigh = false;
+  previousFlightBest = highScore;
+  window.ArcadeUX.clearResult();
   score = 0;
   pickRunBackground();
 
@@ -2393,20 +2410,7 @@ function initRun() {
     slowTimeFrames = Math.floor(SLOW_TIME_FRAMES * 0.48);
   }
 
-  spawnPipe(canvas.width - 12);
-  if (fb_pipes[0]) {
-    const firstPipe = fb_pipes[0];
-    firstPipe.gapY = clamp(
-      BIRD_START_Y - firstPipe.gapH / 2,
-      TOP_MARGIN,
-      canvas.height - BOTTOM_MARGIN - firstPipe.gapH
-    );
-    if (firstPipe.isMoving) {
-      firstPipe.isMoving = false;
-      lastSpawnWasMoving = false;
-    }
-    lastGapY = firstPipe.gapY;
-  }
+  spawnPipe(canvas.width - FB_PIPE_W - 20, true);
   framesSincePipe = 0;
 
   if (runRankEl) runRankEl.textContent = "";
@@ -2504,6 +2508,7 @@ function handleDeath(cause = "The cave claimed you.") {
   renderRunSummary();
   renderDailyChallenge(runDailyEl, true);
   updateUI();
+  window.ArcadeUX.result({ reason: lastDeathCause, value: score, best: previousFlightBest });
   setMode("gameover");
 }
 
@@ -4886,6 +4891,7 @@ setMode("menu");
 gameLoop();
 
 window.ArcadeUX.onPreferences(() => {
+  updateMusicButton();
   if (mode === "playing" && window.ArcadeUX.musicAllowed()) playMusic();
   else stopMusic();
 });
@@ -4894,5 +4900,10 @@ window.ArcadeUX.registerGame({
   active: () => mode === "playing" || mode === "paused",
   paused: () => mode === "paused",
   pause: value => value ? pauseGame() : resumeGame(),
-  label: () => activeExpedition().name
+  label: () => activeExpedition().name,
+  modes: {
+    current: () => selectedExpedition,
+    select: chooseExpedition,
+    options: EXPEDITIONS.map(({ id, name, desc }) => [id, name, desc])
+  }
 });

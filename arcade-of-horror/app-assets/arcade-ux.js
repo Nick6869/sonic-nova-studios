@@ -1,14 +1,15 @@
 (() => {
   "use strict";
   const key = "aoh:preferences:v1";
-  const defaults = { effects: true, music: true, vibration: true, reduceMotion: false, reduceFlashes: false, volume: 1 };
+  const defaults = { effects: true, music: true, vibration: true, reduceMotion: false, reduceFlashes: false, largeButtons: false, swapSides: false, volume: 1, effectsVolume: 1, musicVolume: 1 };
+  const volumeFields = [["volume", "Master volume"], ["musicVolume", "Music volume"], ["effectsVolume", "Effects volume"]];
   const systemMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   function readPreferences() {
     try {
       const saved = JSON.parse(localStorage.getItem(key) || "null");
       const result = { ...defaults };
       for (const name of Object.keys(defaults)) if (typeof saved?.[name] === typeof defaults[name]) result[name] = saved[name];
-      result.volume = Number.isFinite(result.volume) ? Math.max(0, Math.min(1, result.volume)) : 1;
+      for (const [name] of volumeFields) result[name] = Number.isFinite(result[name]) ? Math.max(0, Math.min(1, result[name])) : 1;
       return result;
     } catch { return { ...defaults }; }
   }
@@ -17,10 +18,13 @@
   const gains = new Map();
   const media = new Map();
   const motionReduced = () => preferences.reduceMotion || Boolean(systemMotion?.matches);
-  const effectsVolume = base => preferences.effects ? base * preferences.volume : 0;
-  const musicVolume = base => preferences.music ? base * preferences.volume : 0;
+  const effectsVolume = base => preferences.effects ? base * preferences.volume * preferences.effectsVolume : 0;
+  const musicVolume = base => preferences.music ? base * preferences.volume * preferences.musicVolume : 0;
+  const musicAllowed = () => musicVolume(1) > 0;
   function applyPreferences() {
     document.documentElement.classList.toggle("aoh-reduced-motion", motionReduced());
+    document.documentElement.classList.toggle("aoh-large-buttons", preferences.largeButtons);
+    document.documentElement.classList.toggle("aoh-swap-sides", preferences.swapSides);
     for (const [gain, base] of gains) gain.gain.value = effectsVolume(base());
     for (const [track, options] of media) {
       track.volume = musicVolume(options.volume());
@@ -28,10 +32,12 @@
     }
     document.querySelectorAll("[data-aoh-preference]").forEach(input => {
       const name = input.dataset.aohPreference;
-      if (name === "volume") input.value = String(Math.round(preferences.volume * 100));
+      if (input.type === "range") input.value = String(Math.round(preferences[name] * 100));
       else input.checked = preferences[name];
     });
-    document.querySelectorAll("[data-aoh-volume]").forEach(output => { output.textContent = Math.round(preferences.volume * 100) + "%"; });
+    document.querySelectorAll("[data-aoh-volume]").forEach(output => {
+      output.textContent = Math.round(preferences[output.dataset.aohVolume] * 100) + "%";
+    });
     listeners.forEach(listener => listener(preferences));
   }
   function updatePreferences(next) {
@@ -42,8 +48,35 @@
     applyPreferences();
   }
   let cabinetControls = null;
+  let backgroundCount = 0;
   window.ArcadeUX = {
     registerGame(controls) { cabinetControls = controls; },
+    confirmExit(leave) {
+      if (!cabinetControls?.active() && !cabinetControls?.inRun?.()) return false;
+      if (dialog.open && dialog.dataset.exitPrompt) return true;
+      if (dialog.open) closeDialog();
+      if (cabinetControls.active()) cabinetControls.pause(true);
+      openDialog("Leave this run?");
+      dialog.dataset.exitPrompt = "true";
+      restoreDialogContent = () => { delete dialog.dataset.exitPrompt; };
+      const keep = button("Keep playing", () => {
+        closeDialog();
+        if (cabinetControls.active()) cabinetControls.pause(false);
+        focusGame();
+      }, "aoh-primary");
+      content.append(element("p", "Leaving ends your current run."), keep, button("Leave run", () => { closeDialog(); leave(); }));
+      keep.focus();
+      return true;
+    },
+    focusPlay() { requestAnimationFrame(focusPlay); },
+    back() {
+      if (closeTopLayer()) return true;
+      const resultTitle = game && document.querySelector(resultTitleButtons[gameId]);
+      if (isVisible(resultTitle)) { resultTitle.click(); return true; }
+      if (!cabinetControls?.active() || !cabinetControls.paused()) return false;
+      cabinetControls.pause(false);
+      return true;
+    },
     drawMarker(context, x, y, radius, color) {
       context.save();
       context.beginPath();
@@ -58,16 +91,52 @@
     },
     motionReduced,
     flashesReduced: () => preferences.reduceFlashes || motionReduced(),
-    effectsAllowed: () => preferences.effects && preferences.volume > 0,
+    effectsAllowed: () => effectsVolume(1) > 0,
     effectsVolume, musicVolume,
-    musicAllowed: () => preferences.music && preferences.volume > 0,
+    musicAllowed,
+    musicToggle(control, enabled, muted = false) {
+      const blocked = !musicAllowed();
+      control.textContent = blocked ? "Music: Muted by arcade" : enabled ? (muted ? "Music: On (muted)" : "Music: On") : "Music: Off";
+      control.disabled = blocked;
+      control.setAttribute("aria-pressed", String(enabled && !blocked));
+    },
     trackMetrics,
     vibrate(pattern) { if (preferences.vibration) { try { navigator.vibrate?.(pattern); } catch {} } },
     onPreferences(listener) { listeners.add(listener); listener(preferences); },
     effectsGain(gain, base) { gains.set(gain, typeof base === "function" ? base : () => base); gain.gain.value = effectsVolume(gains.get(gain)()); },
     musicTrack(track, options) { media.set(track, options); track.volume = musicVolume(options.volume()); track.muted = options.muted() || !preferences.music; },
-    trophy(row, earned, progress) {
+    loopMusic(source, { volume, playing, rate = () => 1 }) {
+      const track = new Audio(source);
+      track.loop = true;
+      track.preload = "none";
+      window.ArcadeUX.musicTrack(track, { volume: () => volume, muted: () => false });
+      function sync() {
+        if (!playing() || !musicAllowed() || document.hidden) {
+          track.pause();
+          return;
+        }
+        track.playbackRate = rate();
+        if (track.paused) track.play().catch(() => {});
+      }
+      window.ArcadeUX.onPreferences(sync);
+      document.addEventListener("visibilitychange", sync);
+      window.addEventListener("pagehide", () => track.pause());
+      return {
+        sync,
+        restart() {
+          track.currentTime = 0;
+          sync();
+        }
+      };
+    },
+    result: showResult,
+    clearResult,
+    trophy(row, earned, progress, trophy) {
       row.dataset.aohEarned = String(Boolean(earned));
+      if (trophy) {
+        row.dataset.aohGoal = trophy.id;
+        row.dataset.aohGoalText = trophy.desc;
+      }
       if (!progress || !Number.isFinite(progress.current) || !(progress.target > 0)) return;
       trackMetrics({ [progress.metric]: progress.current });
       const target = progress.target;
@@ -92,7 +161,7 @@
       ["Fire in short bursts", "Hold Fire or J to shoot. Release it to cool down before the heat meter fills. Space or Dash crosses dangerous gaps."],
       ["Choose your risk", "Complete the displayed rite and collect ichor. Start with Clean Blood before trying higher-risk pacts."] ] },
     "bone-breaker": { name: "Bone Breaker", mount: "#title-screen .title-panel", start: "#title-start", list: "#trophy-list", steps: [
-      ["Aim before launching", "Move the paddle with touch, mouse, arrows, or A/D. Use the launch preview, then tap or click to release the ball."],
+      ["Aim before launching", "Drag, move the mouse, or use arrows or A/D to aim. Tap, click, or press Space to launch. Switch to button controls in Settings or Pause."],
       ["Charge Soulfire", "Breaking bricks fills the ritual meter. Press E when it is full for a piercing volley. Ward pickups protect a missed ball."],
       ["Clear the graveyard", "Clear six levels, complete bounties, and choose relics between waves. Gravekeeper is the balanced first vow."] ] },
     "flappy-bat": { name: "Flappy Bat", mount: "#menu .menu-panel", start: "#btn-play", list: "#ach-list", steps: [
@@ -102,7 +171,7 @@
     "graveyard-crossing": { name: "Graveyard Crossing", mount: "#quickMenu .quick-menu-panel", start: "#quickMenu [data-action=start]", list: "#trophyList", steps: [
       ["Cross one lane at a time", "Use arrows, WASD, swipes, or the D-pad. Pause on safe ground and look at the next lane before moving."],
       ["Seal the graves", "Reach the graves at the top when the route is safe. Watch moving traffic and use floating platforms to cross water."],
-      ["Read each new night", "A new curse and rite appear each night. Read their rules before crossing. Use Pause whenever you need to review the screen."] ] },
+      ["Check the night rules", "Pause to see the current curse, time left, and optional bonus rite."] ] },
     "hell-climb": { name: "Hell Climb", mount: "#mainMenu .menu-panel-content", start: "#playBtn, #hellPlayBtn", list: "#trophyList", steps: [
       ["Steer your next landing", "Use arrows, A/D, touch arrows, or optional tilt. Land on platforms to bounce upward. Begin with Classic."],
       ["Read the platform colors", "Stone is safe. Blue platforms drift, bone crumbles, purple vanishes, and orange launches you. Plan the next landing early."],
@@ -113,8 +182,8 @@
       ["Explore the other pacts", "Haunted and Nightmare add omens, rituals, relics, and mutations. Try them after learning the Classic rhythm."] ] },
     "undead-arena": { name: "Undead Arena", mount: "#titleScreen .title-panel", start: "#startRun", list: "#trophyList", steps: [
       ["Keep moving", "Move with WASD, arrows, or the D-pad. Circle around groups and leave a gap to escape through."],
-      ["Choose how to aim", "Aim with the mouse or touch aim pad, or keep Aim Assist on. Hold Fire; Auto Fire is available in Options. Use Shift, E, or Dash to escape."],
-      ["Prepare for the next wave", "Swap weapons as ammo runs low and collect pickups. Choose an upgrade between outbreaks to support your play style."] ] },
+      ["Fire and dash", "On touch screens, hold Fire to aim at nearby enemies. On a laptop, aim with your mouse. Use Dash, Shift, or E to escape."],
+      ["Prepare for the next wave", "The aim pad and weapon picker appear after Wave 1. You can show them sooner in Pause. Pick an upgrade between waves and switch weapons when ammo runs low."] ] },
     "void-invaders": { name: "Void Invaders", mount: "#title-screen .title-panel", start: "#start-game, #start-endless", list: "#trophies-list", steps: [
       ["Defend your lane", "Move with Left/Right, A/D, drag, or side buttons. Shoot with Space, J, Fire, or Autofire. Start with Campaign."],
       ["Know your pickups", "D: double shot. R: rapid fire. S: shield. T: time snare. B: void bomb. +: extra life. Hold Shift for precise movement."],
@@ -122,11 +191,140 @@
   };
   const gameId = location.pathname.split("/").filter(Boolean).find(part => Object.hasOwn(games, part));
   const game = games[gameId];
+  const horizontal = [["Left", "ArrowLeft"], ["Right", "ArrowRight"]];
+  const directions = [...horizontal, ["Up", "ArrowUp"], ["Down", "ArrowDown"]];
+  function actionKeys() {
+    switch (gameId) {
+      case "blood-tunnel": return [...directions, ["Fire", "KeyJ"], ["Dash", "Space"]];
+      case "bone-breaker": return [...horizontal, ["Launch", "Space"], ["Soulfire", "KeyE"]];
+      case "flappy-bat": return [["Flap", "Space"], ["Dive", "ArrowDown"]];
+      case "hell-climb": return [...horizontal, ["Shoot", "Space"]];
+      case "undead-arena": return [...directions, ["Fire", "Space"], ["Dash", "KeyE"]];
+      case "void-invaders": return [...horizontal, ["Fire", "Space"]];
+      default: return directions;
+    }
+  }
+  const bindingKey = "aoh:keys:" + gameId;
+  const spareKeys = Array.from("AZXCVBDFGHIJKLNUWY", letter => "Key" + letter);
+  const keyName = code => code.startsWith("Arrow") ? code.slice(5) + " arrow" : code.replace(/^Key/, "");
+  function readBindings() {
+    const result = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem(bindingKey));
+      for (const [, code] of actionKeys()) {
+        const value = saved?.[code];
+        if (spareKeys.includes(value) && !Object.values(result).includes(value) &&
+            !actionKeys().some(([, other]) => other === value)) result[code] = value;
+      }
+    } catch {}
+    return result;
+  }
+  let bindings = readBindings();
+  window.addEventListener("storage", event => {
+    if (!event.key || event.key === bindingKey) bindings = readBindings();
+  });
+  const routedEvents = new WeakSet();
+  function routeKey(event) {
+    if (!game || routedEvents.has(event) || !cabinetControls?.active() || cabinetControls.paused() ||
+        dialog?.open || event.metaKey || event.ctrlKey || event.altKey ||
+        event.target.closest?.("input,textarea,select,[contenteditable=true]")) return;
+    const code = Object.keys(bindings).find(key => bindings[key] === event.code);
+    if (!code && !bindings[event.code]) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!code) return;
+    const key = code === "Space" ? " " : code.startsWith("Key") ? code.slice(3).toLowerCase() : code;
+    const translated = new KeyboardEvent(event.type, { code, key, repeat: event.repeat, bubbles: true, cancelable: true });
+    routedEvents.add(translated);
+    document.dispatchEvent(translated);
+  }
+  window.addEventListener("keydown", routeKey, true);
+  window.addEventListener("keyup", routeKey, true);
+
+  function renderKeySettings(status) {
+    bindings = readBindings();
+    const group = element("details");
+    group.append(element("summary", "Keyboard controls"));
+    const actions = actionKeys();
+    const selects = [];
+    function refresh() {
+      for (const [code, select] of selects) {
+        select.value = bindings[code] || code;
+        for (const option of select.options) option.disabled = option.value !== select.value && Object.values(bindings).includes(option.value);
+      }
+    }
+    for (const [action, code] of actions) {
+      const label = element("label", action);
+      const select = element("select");
+      select.setAttribute("aria-label", action);
+      for (const choice of [code, ...spareKeys.filter(key => !actions.some(([, native]) => native === key))]) {
+        select.add(new Option(keyName(choice), choice));
+      }
+      selects.push([code, select]);
+      select.addEventListener("change", () => {
+        const next = { ...bindings };
+        if (select.value === code) delete next[code];
+        else next[code] = select.value;
+        try { localStorage.setItem(bindingKey, JSON.stringify(next)); bindings = next; status.textContent = "Controls saved."; }
+        catch { status.textContent = "Controls could not be saved."; }
+        refresh();
+      });
+      label.append(select);
+      group.append(label);
+    }
+    refresh();
+    content.append(group);
+  }
   const trophyControls = {
     "blood-tunnel": ["#trophies-toggle", "#trophies-toggle"], "bone-breaker": ["#close-trophies", "#title-trophies, #trophies"],
     "flappy-bat": ["#btn-ach-back", "#btn-achievements"], "graveyard-crossing": ["#closeTrophies", "#quickTrophiesBtn"],
     "hell-climb": ["#closeTrophies", "#menuTrophyBtn"], "horror-snake": ["#trophiesBtn", "#trophiesBtn"],
     "undead-arena": ["#closeTrophies", "#trophiesBtn"], "void-invaders": ["#trophies-toggle", "#trophies-toggle"]
+  };
+  const pausePanels = {
+    "blood-tunnel": "#pause-menu .overlay-buttons",
+    "bone-breaker": "#pauseMenu .aoh-run-actions",
+    "flappy-bat": "#pause-overlay .menu-actions",
+    "graveyard-crossing": "#pauseMenu .aoh-run-actions",
+    "hell-climb": "#pauseOverlay .menu-actions",
+    "horror-snake": "#overlay .overlay-card",
+    "undead-arena": "#pauseOverlay .modal",
+    "void-invaders": "#pause-menu .pause-buttons"
+  };
+  const cabinetPanels = {
+    "blood-tunnel": [["#shop-card", "#shop-toggle"]],
+    "flappy-bat": [["#shop", "#btn-shop-back"]],
+    "hell-climb": [["#shopOverlay", "#closeShop"]]
+  };
+  const resultTitleButtons = {
+    "blood-tunnel": "#back-title",
+    "bone-breaker": "#game-title",
+    "flappy-bat": "#btn-menu",
+    "graveyard-crossing": "#crossingResult [data-action=title]",
+    "hell-climb": "#gameOverMenuBtn",
+    "horror-snake": "#overlay:not(:has(#restartPaused:not([hidden]))) #gameTitleBtn",
+    "undead-arena": "#resultGameTitle",
+    "void-invaders": "#back-title"
+  };
+  const resultLayouts = {
+    "blood-tunnel": ["#overlay .panel", "#play-again", "#final-score, #final-summary"],
+    "bone-breaker": ["#overlay .panel", "#play-again", "#score-summary, #overlay-copy"],
+    "flappy-bat": ["#overlay .card", "#play-again", "#final-score, #final-best, #death-cause"],
+    "graveyard-crossing": ["#crossingResult .aoh-pause-card", "[data-action=start]", ""],
+    "hell-climb": ["#overlay .panel", "#playAgain", "#final, #resultLine"],
+    "horror-snake": ["#overlay .overlay-card", "#startBtn", ""],
+    "undead-arena": ["#overlay .modal", "#playAgain", "#finalScore, #finalBest, #lastHitCause"],
+    "void-invaders": ["#overlay .panel", "#play-again", "#final-score, #final-best-score"]
+  };
+  const goalOrder = {
+    "blood-tunnel": ["depth_250", "score_100", "dash_10", "depth_500", "score_250", "dash_hit", "depth_1000"],
+    "bone-breaker": ["first_shatter", "bone_pile", "ritual_spark", "bounty_claimed", "relic_bearer", "perfect_wave", "chain_five"],
+    "flappy-bat": ["night_flight", "coin_haunt", "crypt_runner", "moving_maze", "coin_crypt", "streak_coins_10"],
+    "graveyard-crossing": ["first_step", "ward_lit", "seal_all", "night_2", "rite_one", "untouched", "night_4"],
+    "hell-climb": ["ash_boots", "pit_scout", "bone_harvester", "chain_rhythm", "furnace_bound", "mist_rider", "void_touched"],
+    "horror-snake": ["first_feed", "brain_10", "first_seal", "relic_one", "brain_25", "streak_5", "three_seals", "escape"],
+    "undead-arena": ["first_blood", "dash_5", "ten_down", "level_2", "first_boss", "pickup_5", "fifty_down"],
+    "void-invaders": ["first-power", "chain-eight", "graze-25", "arsenal", "wave-six", "power-20", "power-35"]
   };
   const peaksKey = "aoh:trophy-progress:" + gameId;
   let peaks = Object.create(null);
@@ -151,8 +349,7 @@
   }
   window.addEventListener("pagehide", () => { if (peaksTimer) savePeaks(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && peaksTimer) savePeaks(); });
-  const seenThisSession = new Set();
-  let dialog, content, bypassGuide = false;
+  let dialog, content, titlePlay, restoreDialogContent;
   function element(tag, text, className) {
     const result = document.createElement(tag);
     if (text !== undefined) result.textContent = text;
@@ -163,64 +360,167 @@
     const result = element("button", text, className);
     result.type = "button"; result.addEventListener("click", action); return result;
   }
-  function openDialog(title, trigger) {
-    if (dialog.open) dialog.close();
+  function openDialog(title) {
+    if (dialog.open) closeDialog();
     content.replaceChildren(element("h2", title));
     content.firstChild.id = "aoh-dialog-title";
     dialog.showModal();
     dialog.scrollTop = 0;
   }
-  function guide(trigger, startButton = null) {
-    openDialog(game.name + " — Quick start", trigger);
-    let step = 0;
-    const body = element("div"); content.append(body);
-    function draw() {
-      body.replaceChildren(element("p", "Step " + (step + 1) + " of " + game.steps.length), element("h3", game.steps[step][0]), element("p", game.steps[step][1]));
-      const actions = element("div", undefined, "aoh-actions");
-      actions.append(button("Close guide", () => dialog.close()));
-      if (step > 0) actions.append(button("Back", () => { step--; draw(); }));
-      actions.append(button(step < game.steps.length - 1 ? "Next" : startButton ? "Start run" : "Done", () => {
-        if (step < game.steps.length - 1) { step++; draw(); return; }
-        seenThisSession.add(gameId);
-        try { localStorage.setItem("aoh:guide:" + gameId, "1"); } catch {}
-        const start = startButton;
-        dialog.close();
-        if (start?.isConnected && !start.disabled) { bypassGuide = true; try { start.click(); } finally { bypassGuide = false; } }
-      }, "aoh-primary"));
-      body.append(actions);
-      body.querySelector("h3").tabIndex = -1;
-      body.querySelector("h3").focus();
-    }
-    draw();
+  function closeDialog() {
+    const restore = restoreDialogContent;
+    restoreDialogContent = null;
+    dialog.close();
+    restore?.();
   }
-  function settings(trigger) {
-    openDialog("Arcade settings", trigger);
+  function guide() {
+    openDialog("How to play " + game.name);
+    const back = button("Back", closeDialog);
+    content.append(back);
+    for (const [heading, copy] of game.steps) {
+      content.append(element("h3", heading), element("p", copy));
+    }
+    back.focus();
+  }
+  function isVisible(control) {
+    return Boolean(control?.getClientRects().length && getComputedStyle(control).visibility !== "hidden");
+  }
+  function focusPlay() {
+    if (isVisible(titlePlay)) titlePlay.focus({ preventScroll: true });
+  }
+  function focusGame() {
+    const canvas = document.querySelector(".aoh-fit-canvas");
+    if (canvas) {
+      if (!canvas.hasAttribute("tabindex")) canvas.tabIndex = -1;
+      canvas.focus({ preventScroll: true });
+    }
+  }
+  function closeTopLayer() {
+    const dialogs = document.querySelectorAll("dialog[open]");
+    if (dialogs.length) {
+      const top = dialogs[dialogs.length - 1];
+      if (top === dialog) closeDialog();
+      else top.close();
+      return true;
+    }
+    if (!game) return false;
+    const trophies = document.querySelector(game.list);
+    if (isVisible(trophies)) {
+      trophies.previousElementSibling.querySelector(".aoh-trophy-close").click();
+      return true;
+    }
+    if (isVisible(document.querySelector(".daily-reward"))) {
+      window.ArcadeDailyRewards?.closePanel();
+      document.querySelector(".daily-reward-trigger")?.focus();
+      return true;
+    }
+    for (const [panel, close] of cabinetPanels[gameId] || []) {
+      if (isVisible(document.querySelector(panel))) {
+        document.querySelector(close).click();
+        return true;
+      }
+    }
+    const back = document.querySelector(".aoh-menu-expanded > .aoh-menu-back");
+    if (!isVisible(back)) return false;
+    back.click();
+    return true;
+  }
+  function chooseMode(play, updateLabel) {
+    const modes = cabinetControls.modes;
+    openDialog("Choose mode");
+    const options = element("div", undefined, "aoh-mode-options");
+    options.setAttribute("role", "group");
+    options.setAttribute("aria-label", "Game modes");
+    const back = button("Back", closeDialog);
+    const actions = element("div", undefined, "aoh-actions aoh-mode-actions");
+    const playMode = button("Play", () => { closeDialog(); play(); }, "aoh-primary");
+    const controls = modes.options.map(([id, name, description]) => {
+      const choice = button(undefined, () => {
+        modes.select(id);
+        sync();
+        updateLabel();
+      });
+      choice.append(element("strong", name), element("span", description));
+      options.append(choice);
+      return choice;
+    });
+    function sync() {
+      modes.options.forEach(([id], index) => controls[index].setAttribute("aria-pressed", String(id === modes.current())));
+      playMode.textContent = "Play · " + cabinetControls.label();
+    }
+    sync();
+    content.append(back, options);
+    const pactPicker = ["blood-tunnel", "hell-climb"].includes(gameId) && document.querySelector(game.mount + " .mode-foldout");
+    if (pactPicker) {
+      const marker = document.createComment("Pact picker");
+      pactPicker.before(marker);
+      content.append(pactPicker);
+      restoreDialogContent = () => marker.replaceWith(pactPicker);
+    }
+    actions.append(playMode);
+    content.append(actions);
+    back.focus({ preventScroll: true });
+  }
+  function showTitleTrophies(trigger) {
+    const list = document.querySelector(game.list);
+    const tools = list.previousElementSibling;
+    const featured = tools.previousElementSibling;
+    const [close, open] = trophyControls[gameId];
+    document.querySelector(open.split(",")[0]).click();
+    openDialog("Trophies");
+    const marker = document.createComment("Trophy list");
+    featured.before(marker);
+    content.append(featured, tools, list);
+    restoreDialogContent = () => {
+      marker.replaceWith(featured, tools, list);
+      document.querySelector(close).click();
+      trigger.focus({ preventScroll: true });
+    };
+    tools.querySelector(".aoh-trophy-close").focus();
+  }
+  function settings() {
+    openDialog("Arcade settings");
     content.append(element("p", "These preferences apply to all eight cabinets. Each game's own sound and control options still apply."));
     const status = element("p", "", "aoh-status"); status.setAttribute("role", "status");
     const fields = [["effects", "Sound effects"], ["music", "Music"], ["vibration", "Vibration"], ["reduceMotion", "Reduced motion"], ["reduceFlashes", "Reduced flashes"]];
+    fields.push(["largeButtons", "Large touch buttons"]);
+    if (!game || ["bone-breaker", "void-invaders", "blood-tunnel", "undead-arena", "hell-climb"].includes(gameId)) fields.push(["swapSides", "Actions on the left"]);
     for (const [name, title] of fields) {
       const label = element("label", title), input = element("input");
       input.type = "checkbox"; input.checked = preferences[name]; input.dataset.aohPreference = name;
       input.addEventListener("change", () => { try { updatePreferences({ [name]: input.checked }); status.textContent = "Preferences saved."; } catch (error) { input.checked = preferences[name]; status.textContent = error.message; } });
       label.append(input); content.append(label);
     }
-    const label = element("label", "Master volume"), volume = element("input"), value = element("output", Math.round(preferences.volume * 100) + "%");
-    volume.type = "range"; volume.min = "0"; volume.max = "100"; volume.value = String(Math.round(preferences.volume * 100));
-    volume.dataset.aohPreference = "volume"; value.dataset.aohVolume = "true";
-    volume.setAttribute("aria-label", "Master volume");
-    volume.addEventListener("input", () => { try { updatePreferences({ volume: Number(volume.value) / 100 }); value.textContent = volume.value + "%"; } catch (error) { volume.value = String(Math.round(preferences.volume * 100)); status.textContent = error.message; } });
-    label.append(volume, value); content.append(label);
+    for (const [name, title] of volumeFields) {
+      const label = element("label", title);
+      const slider = element("input");
+      const value = element("output", Math.round(preferences[name] * 100) + "%");
+      slider.type = "range";
+      slider.min = "0";
+      slider.max = "100";
+      slider.value = String(Math.round(preferences[name] * 100));
+      slider.dataset.aohPreference = name;
+      value.dataset.aohVolume = name;
+      slider.setAttribute("aria-label", title);
+      slider.addEventListener("input", () => {
+        try { updatePreferences({ [name]: Number(slider.value) / 100 }); }
+        catch (error) { slider.value = String(Math.round(preferences[name] * 100)); status.textContent = error.message; }
+      });
+      label.append(slider, value);
+      content.append(label);
+    }
     content.append(element("p", "Your device's reduced-motion preference is also respected. Reduced flashes suppresses full-screen flashes; gameplay warning markers remain visible."));
     content.append(status);
     if (game) {
+      renderKeySettings(status);
       const cabinetOptions = {
         "blood-tunnel": ["#sound-toggle"],
-        "bone-breaker": ["#title-sound-toggle", "#auto-launch"],
+        "bone-breaker": ["#title-sound-toggle", "#bone-control-mode", "#auto-launch"],
         "flappy-bat": ["#btn-sound", "#btn-music", "#btn-effects", "#btn-tap-flash"],
         "graveyard-crossing": ["#soundToggle"],
         "hell-climb": ["#menuMuteBtn", "#menuMusicBtn", "#menuTiltBtn"],
         "horror-snake": ["#menuSoundBtn", "#motionBtn"],
-        "undead-arena": ["#titleSoundToggle", "#titleAutoAimToggle", "#titleAutoFireToggle"],
+        "undead-arena": ["#titleSoundToggle", "#titleAutoAimToggle", "#titleAutoFireToggle", "#titleTouchMode"],
         "void-invaders": ["#sound-toggle", "#music-toggle", "#autofire-toggle"]
       };
       const options = element("div", undefined, "aoh-actions");
@@ -255,8 +555,8 @@
     if (!game) saveTools(content, status);
     else content.append(element("p", "Save export, import, and game reset are available from Settings in the arcade hub."));
     const actions = element("div", undefined, "aoh-actions");
-    actions.append(button("Done", () => dialog.close(), "aoh-primary")); content.append(actions);
-    content.querySelector("input")?.focus();
+    actions.append(button("Done", closeDialog, "aoh-primary")); content.append(actions);
+    content.querySelector("input")?.focus({ preventScroll: true });
   }
   function saveTools(parent, status) {
     const section = element("details"), heading = element("summary", "Save backups and reset"); section.append(heading);
@@ -338,15 +638,86 @@
     select.addEventListener("change", () => { reviewing = ""; reset.textContent = "Review cabinet reset"; });
     section.append(reset); parent.append(section);
   }
+  function nextGoals(list) {
+    const rows = new Map(Array.from(list?.children || [], row => [row.dataset.aohGoal, row]));
+    let ids = goalOrder[gameId];
+    if (gameId === "horror-snake" && cabinetControls?.label() === "Classic") {
+      ids = ids.filter(id => ["first_feed", "brain_10", "brain_25"].includes(id));
+    }
+    if (gameId === "void-invaders" && cabinetControls?.label() === "Endless Rift") {
+      ids = ids.filter(id => id !== "wave-six");
+    }
+    return ids.map(id => rows.get(id)).filter(row => row?.dataset.aohEarned === "false").slice(0, 3);
+  }
+  let restoreRetry;
+  function showResult({ reason, value, best, label = "Score", goal = "Beat your personal best." }) {
+    const [mount, retry, legacy] = resultLayouts[gameId];
+    const panel = document.querySelector(mount);
+    if (!panel) return;
+    clearResult();
+    const current = Math.floor(value);
+    const previous = Math.floor(best);
+    const format = number => number.toLocaleString();
+    const comparison = current > previous
+      ? (previous > 0 ? format(current - previous) + " above your previous best" : "New personal best")
+      : current < previous ? format(previous - current) + " short of your best" : current > 0 ? "Best matched" : "";
+    const result = element("section", undefined, "aoh-run-result");
+    result.setAttribute("aria-label", "Run summary");
+    const metrics = element("p", undefined, "aoh-result-metrics");
+    metrics.append(element("strong", label + " " + format(current)), element("span", "Best " + format(Math.max(previous, current))));
+    const recommended = nextGoals(document.querySelector(game.list))[0];
+    const target = element("p", undefined, "aoh-result-goal");
+    target.append(element("strong", "Next goal"), document.createTextNode(recommended?.dataset.aohGoalText || goal));
+    result.append(element("p", reason, "aoh-result-reason"), metrics);
+    if (comparison) result.append(element("p", comparison));
+    result.append(target);
+    const tryAgain = panel.querySelector(retry);
+    if (tryAgain) {
+      const marker = document.createComment("Retry");
+      tryAgain.before(marker);
+      tryAgain.classList.add("aoh-result-retry");
+      result.append(tryAgain);
+      restoreRetry = () => {
+        marker.replaceWith(tryAgain);
+        tryAgain.classList.remove("aoh-result-retry");
+      };
+    }
+    panel.firstElementChild.after(result);
+    panel.classList.add("aoh-result-panel");
+    if (legacy) {
+      for (const control of panel.querySelectorAll(legacy)) {
+        (control.matches("span") ? control.parentElement : control).classList.add("aoh-result-legacy");
+      }
+    }
+  }
+  function clearResult() {
+    const panel = document.querySelector(resultLayouts[gameId]?.[0] || ".aoh-result-panel");
+    if (!panel?.classList.contains("aoh-result-panel")) return;
+    restoreRetry?.();
+    restoreRetry = null;
+    panel.classList.remove("aoh-result-panel");
+    panel.querySelector(".aoh-run-result")?.remove();
+  }
   function enhanceTrophies(list) {
     if (!list) return;
     const tools = element("div", undefined, "aoh-trophy-tools");
+    const featured = element("section", undefined, "aoh-featured-goals");
+    const recommendations = element("ol");
+    featured.append(element("h3", "Next goals"), recommendations);
     tools.setAttribute("role", "group"); tools.setAttribute("aria-label", "Trophy filters and close");
     const output = element("output"); output.setAttribute("aria-live", "polite");
     let filter = "all";
     const filters = [["all", "All"], ["unearned", "Unearned"], ["earned", "Earned"], ["closest", "Near completion"]];
     function apply() {
       const rows = Array.from(list.children).filter(row => row.hasAttribute("data-aoh-earned"));
+      const recommended = nextGoals(list);
+      featured.hidden = recommended.length === 0;
+      recommendations.replaceChildren(...recommended.map(row => {
+        const item = element("li", row.dataset.aohGoalText);
+        const progress = row.querySelector("progress");
+        if (progress?.value > 0) item.append(element("small", progress.value.toLocaleString() + " / " + progress.max.toLocaleString()));
+        return item;
+      }));
       rows.forEach((row, index) => { if (!row.hasAttribute("data-aoh-order")) row.dataset.aohOrder = String(index); });
       let shown = 0;
       for (const row of rows) {
@@ -362,23 +733,19 @@
     }
     for (const [id, title] of filters) { const control = button(title, () => { filter = id; apply(); }); control.dataset.filter = id; tools.append(control); }
     function closeTrophies() {
+      if (dialog.contains(list)) { closeDialog(); return; }
       const controls = trophyControls[gameId];
       document.querySelector(controls[0])?.click();
       Array.from(document.querySelectorAll(controls[1])).find(control => control.getClientRects().length)?.focus({ preventScroll: true });
     }
-    tools.append(button("Close trophies", closeTrophies, "aoh-trophy-close"));
-    document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && !document.querySelector("dialog[open]") && list.getClientRects().length && getComputedStyle(list).visibility !== "hidden") {
-        event.preventDefault(); event.stopImmediatePropagation(); closeTrophies();
-      }
-    }, true);
-    tools.append(output); list.before(tools);
+    tools.prepend(button("Back", closeTrophies, "aoh-trophy-close"));
+    tools.append(output); list.before(featured, tools);
     new MutationObserver(apply).observe(list, { childList: true }); apply();
   }
   function fitGameplay() {
     const layouts = {
       "blood-tunnel": { title: "#title-screen", hud: ".hud", controls: ".mobile-controls" },
-      "bone-breaker": { title: "#title-screen", hud: ".hud" },
+      "bone-breaker": { title: "#title-screen", hud: ".hud", controls: "#bone-button-controls" },
       "flappy-bat": { title: "#menu", hud: ".hud" },
       "graveyard-crossing": { title: "#quickMenu", hud: ".utility-actions", controls: ".touch-controls", side: true },
       "hell-climb": { title: "#mainMenu", hud: ".hud", controls: ".mobile-controls" },
@@ -397,15 +764,20 @@
     controls?.classList.add("aoh-fit-controls");
     for (let parent = canvas.parentElement; parent && parent !== document.body; parent = parent.parentElement) parent.classList.add("aoh-fit-parent");
     const runSettings = button("Settings", () => {
+      const openedAt = backgroundCount;
       const resume = cabinetControls && !cabinetControls.paused() && cabinetControls.active();
       if (resume) cabinetControls.pause(true);
-      settings(runSettings);
+      settings();
       dialog.addEventListener("close", () => {
-        if (resume && cabinetControls.active()) cabinetControls.pause(false);
+        if (resume && openedAt === backgroundCount && !dialog.open && !document.hidden && cabinetControls.active()) cabinetControls.pause(false);
       }, { once: true });
     }, "aoh-run-settings");
     document.body.append(runSettings);
     let scheduled = false;
+    let pauseSeen = false;
+    const pauseActions = document.querySelector(pausePanels[gameId]);
+    const keyHint = element("p", "", "aoh-key-hint");
+    pauseActions.append(keyHint);
     const setClass = (name, enabled) => {
       if (document.body.classList.contains(name) !== enabled) document.body.classList.toggle(name, enabled);
     };
@@ -426,13 +798,25 @@
       setClass("aoh-landscape", landscape);
       const showSettings = playing && Boolean(cabinetControls?.active());
       if (runSettings.hidden === showSettings) runSettings.hidden = !showSettings;
+      const paused = playing && showSettings && cabinetControls.paused() && isVisible(pauseActions);
+      if (keyHint.hidden !== (!paused || touch)) keyHint.hidden = !paused || touch;
+      if (!keyHint.hidden) {
+        const hint = actionKeys().map(([action, code]) => `${action} (${keyName(bindings[code] || code)})`).join(" · ");
+        if (keyHint.textContent !== hint) keyHint.textContent = hint;
+      }
+      if (paused && !pauseSeen && !dialog.open && !isVisible(document.querySelector(game.list))) {
+        [...pauseActions.querySelectorAll("button")].find(control => isVisible(control) && control.textContent.trim() === "Resume")?.focus();
+      } else if (!paused && pauseSeen && playing && pauseActions?.contains(document.activeElement)) {
+        focusGame();
+      }
+      pauseSeen = paused;
       if (!playing) return;
       window.ArcadeDailyRewards?.closePanel();
       const top = Math.max(50, hud.getBoundingClientRect().bottom + 8);
       let left = 8, right = 8, bottom = 8;
-      if (touch && controls) {
-        if (landscape && layout.arena) { left = 160; right = 160; }
-        else if (landscape && layout.side) left = 174;
+      if (controls && !controls.hidden && (touch || isVisible(controls))) {
+        if (landscape && layout.arena) { left = right = preferences.largeButtons ? 184 : 160; }
+        else if (landscape && layout.side) left = preferences.largeButtons ? 194 : 174;
         else bottom = controls.getBoundingClientRect().height + 16;
       }
       const availableWidth = Math.max(1, width - left - right);
@@ -454,6 +838,7 @@
     resize.observe(hud);
     if (controls) resize.observe(controls);
     window.addEventListener("resize", schedule);
+    window.ArcadeUX.onPreferences(schedule);
     window.visualViewport?.addEventListener("resize", schedule);
     document.addEventListener("click", schedule);
     document.addEventListener("keyup", schedule);
@@ -471,68 +856,80 @@
     const art = element("img", undefined, "aoh-menu-art");
     art.src = artwork; art.alt = "";
     const home = element("div", undefined, "aoh-menu-home");
-    home.append(element("p", "ARCADE OF HORROR", "aoh-menu-kicker"), element("h1", game.name));
-    const play = button("Play", () => start.click(), "aoh-primary");
+    home.append(element("h1", game.name));
+    const play = () => { start.click(); focusGame(); };
+    titlePlay = button("Play", play, "aoh-primary");
+    const modeLabel = element("p", undefined, "aoh-mode-label");
     function updatePlayLabel() {
       const label = cabinetControls?.label?.() || "";
-      const text = label ? "Play · " + label : "Play";
-      if (play.textContent !== text) play.textContent = text;
+      if (modeLabel.textContent !== label) modeLabel.textContent = label;
     }
     document.addEventListener("click", () => queueMicrotask(updatePlayLabel));
     updatePlayLabel();
-    const more = button("Game menu", () => {
+    const more = button("Extras", () => {
       mount.classList.add("aoh-menu-expanded"); mount.scrollTop = 0; back.focus({ preventScroll: true });
     });
-    const help = button("How to play", () => guide(help));
-    const preferences = button("Settings", () => settings(preferences));
-    home.append(play, more, help, preferences);
-    const back = button("Back to Play", () => {
+    const help = button("How to play", guide);
+    const preferences = button("Settings", settings);
+    const trophies = button("Trophies", () => showTitleTrophies(trophies));
+    const links = element("div", undefined, "aoh-menu-links");
+    if (cabinetControls?.modes) links.append(button("Change mode", () => chooseMode(play, updatePlayLabel)));
+    links.append(trophies, help, more, preferences);
+    home.append(titlePlay, modeLabel, links);
+    const back = button("Back", () => {
       window.ArcadeDailyRewards?.closePanel();
       mount.classList.remove("aoh-menu-expanded"); mount.scrollTop = 0; more.focus({ preventScroll: true });
     }, "aoh-menu-back");
+    const duplicates = game.start + ", " + trophyControls[gameId][1].split(",")[0] + ", .mode-foldout, #controls-toggle, #mode-toggle, #menuModeBtn";
+    mount.querySelectorAll(duplicates).forEach(control => { control.dataset.aohTitleDuplicate = ""; });
+    mount.querySelectorAll("details").forEach(details => {
+      if (details.querySelector("summary")?.textContent.trim().toLowerCase() === "instructions") details.dataset.aohTitleDuplicate = "";
+    });
+    const pauseHelp = button("How to play", guide, "aoh-pause-help");
+    document.querySelector(pausePanels[gameId])?.append(pauseHelp);
     mount.prepend(back); mount.append(art, home);
     // Serpent Sin reuses its overlay for pause, mutations, and results.
     // Apply the title layout only while its actual title state is active.
-    const sync = () => mount.classList.toggle("aoh-menu-surface", gameId !== "horror-snake" || document.querySelector("#overlay").classList.contains("title-screen"));
+    const sync = () => {
+      const title = gameId !== "horror-snake" || mount.parentElement.classList.contains("title-screen");
+      mount.classList.toggle("aoh-menu-surface", title);
+      if (!title) mount.classList.remove("aoh-menu-expanded");
+    };
     sync();
-    if (gameId === "horror-snake") new MutationObserver(sync).observe(document.querySelector("#overlay"), { attributes: true, attributeFilter: ["class"] });
+    if (gameId === "horror-snake") new MutationObserver(sync).observe(mount.parentElement, { attributes: true, attributeFilter: ["class"] });
   }
   document.addEventListener("DOMContentLoaded", () => {
     dialog = element("dialog", undefined, "aoh-dialog"); dialog.id = "aoh-dialog"; dialog.setAttribute("aria-labelledby", "aoh-dialog-title");
     content = element("div"); dialog.append(content); document.body.append(dialog);
+    dialog.addEventListener("cancel", event => { event.preventDefault(); closeDialog(); });
     dialog.addEventListener("keydown", event => event.stopPropagation());
     dialog.addEventListener("keyup", event => event.stopPropagation());
-    // Let the native dialog restore focus. Guide state belongs to its own
-    // invocation, so a queued close event cannot affect a newly opened guide.
-    const mount = document.querySelector(game?.mount || ".arcade-footer");
+    const mount = document.querySelector(game?.mount || ".hero-actions");
     if (mount) {
-      const tools = element("div", undefined, "aoh-tools");
-      const settingsButton = button("Arcade settings", () => settings(settingsButton)); tools.append(settingsButton);
-      if (game) { const guideButton = button("Quick guide", () => guide(guideButton)); tools.append(guideButton); }
+      const tools = element("div", undefined, game ? "aoh-tools" : "aoh-tools aoh-lobby-tools");
+      if (!game) tools.append(button("Arcade settings", settings));
       const daily = game && document.querySelector(".daily-reward-trigger");
       if (daily) tools.append(daily);
       mount.append(tools);
     }
     if (game) {
+      const backgroundPause = () => {
+        backgroundCount++;
+        if (cabinetControls?.active() && !cabinetControls.paused()) cabinetControls.pause(true);
+      };
+      window.addEventListener("pagehide", backgroundPause);
+      document.addEventListener("visibilitychange", () => { if (document.hidden) backgroundPause(); });
       simplifyMenu();
       fitGameplay();
       enhanceTrophies(document.querySelector(game.list));
-      function hasSeenGuide() {
-        if (seenThisSession.has(gameId)) return true;
-        try { return localStorage.getItem("aoh:guide:" + gameId) === "1"; } catch { return false; }
+      if (window !== window.top && location.origin !== "null") {
+        window.parent.postMessage({ type: "arcade-cabinet-ready", cabinet: gameId }, location.origin);
       }
-      document.addEventListener("click", event => {
-        if (bypassGuide || !(event.target instanceof Element)) return;
-        const start = event.target.closest(game.start); if (!start || start.disabled) return;
-        if (!hasSeenGuide()) { event.preventDefault(); event.stopImmediatePropagation(); guide(start, start); }
-      }, true);
+      if (window === window.top) focusPlay();
       document.addEventListener("keydown", event => {
-        if (dialog.open || hasSeenGuide() || event.repeat || !["Enter", " "].includes(event.key)) return;
-        if (event.target instanceof Element && event.target.closest("dialog[open], button, summary, input, select, textarea, a, [role=button], [contenteditable=true]")) return;
-        const menu = document.querySelector(game.mount);
-        if (!menu?.getClientRects().length) return;
-        const start = Array.from(document.querySelectorAll(game.start)).find(button => !button.disabled && (button.getClientRects().length || document.querySelector(".aoh-menu-home")?.getClientRects().length));
-        if (start) { event.preventDefault(); event.stopImmediatePropagation(); guide(document.activeElement, start); }
+        if (event.key === "Escape" && !event.repeat && closeTopLayer()) {
+          event.preventDefault(); event.stopImmediatePropagation();
+        }
       }, true);
     }
   });

@@ -3,8 +3,10 @@
 .aoh-tools button:hover,.aoh-dialog button:hover { background:#403039; }
 .aoh-tools button:focus-visible,.aoh-dialog :focus-visible,.aoh-trophy-tools :focus-visible { outline:3px solid #ffe298; outline-offset:3px; }
 .aoh-tools .daily-reward-trigger { position:static; inset:auto; z-index:auto; max-width:none; }
+.aoh-lobby-tools { width:auto; margin:0; justify-content:flex-start; }
 .aoh-dialog { box-sizing:border-box; width:min(540px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; padding:22px; border:1px solid #b98c68; border-radius:12px; background:#171318; color:#fff1db; box-shadow:0 20px 80px #000b; font:16px/1.5 system-ui,sans-serif; text-align:left; text-transform:none; letter-spacing:normal; z-index:2147483000; }
 .aoh-dialog:not([open]) { display:none !important; }
+.aoh-dialog { position:fixed; inset:0; margin:auto; overscroll-behavior:contain; }
 .aoh-dialog::backdrop { background:rgba(0,0,0,.78); }
 .aoh-dialog h2 { color:#ffe2b4; font:700 24px/1.2 system-ui,sans-serif; margin:0 0 12px; text-transform:none; }
 .aoh-dialog h3 { color:#ffe2b4; font:700 18px/1.3 system-ui,sans-serif; margin:20px 0 9px; }
@@ -15,6 +17,45 @@
 .aoh-dialog input[type=text],.aoh-dialog select { box-sizing:border-box; min-height:44px; max-width:100%; padding:9px; color:#fff1db; background:#241c24; border:1px solid #99838f; font:16px system-ui,sans-serif; }
 .aoh-dialog button:disabled { opacity:.5; cursor:default; }
 .aoh-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:18px; }
+.aoh-mode-options { display:grid; gap:8px; margin:14px 0; }
+.aoh-mode-options button { display:grid; gap:3px; text-align:left; }
+.aoh-mode-options button[aria-pressed=true] { border-color:#ffd598; background:#543139; }
+.aoh-mode-options strong { font-size:16px; }
+.aoh-mode-options span { color:#ebd9ce; font-weight:400; }
+.aoh-mode-actions { position:sticky; bottom:0; padding-top:6px; background:#171318; }
+.aoh-trophy-close { margin-right:auto; }
+.aoh-featured-goals {
+  padding:10px 14px; margin:12px 0; text-align:left;
+  border:1px solid #775648; border-radius:8px; background:#251e25; color:#fae7d0;
+  font:14px/1.4 system-ui,sans-serif;
+}
+.aoh-featured-goals[hidden] { display:none !important; }
+.aoh-featured-goals h3 { margin:0 0 6px; font:700 15px/1.35 system-ui,sans-serif; color:#ffdaa5; }
+.aoh-featured-goals ol { margin:0; padding-left:20px; }
+.aoh-featured-goals li + li { margin-top:4px; }
+.aoh-featured-goals small { margin-left:8px; color:#dbc1aa; }
+.aoh-result-panel { max-height:calc(100dvh - 18px) !important; overflow:auto; overscroll-behavior:contain; }
+.aoh-result-panel .aoh-result-legacy { display:none !important; }
+.aoh-run-result {
+  display:grid; gap:8px; padding:12px; margin:8px auto;
+  width:100%; max-width:500px; box-sizing:border-box; text-align:left;
+  border:1px solid #79554b; border-radius:9px; background:#221a23; color:#fff1dc;
+  font:500 14px/1.35 system-ui,sans-serif; text-transform:none; letter-spacing:normal;
+}
+.aoh-run-result p { margin:0 !important; font:inherit; color:inherit; }
+.aoh-result-metrics { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 16px; }
+.aoh-result-metrics strong { color:#ffdaa5; font-size:19px; }
+.aoh-result-metrics span { align-self:center; color:#e3cfba; }
+.aoh-result-goal strong { display:block; color:#ffdaa5; font-size:12px; }
+.aoh-result-panel .aoh-result-retry {
+  display:block; width:100%; min-height:44px; margin:2px 0 0 !important;
+  padding:7px 13px; border:1px solid #eaae7d; border-radius:7px; background:#762d3d;
+  color:#fff0d3; font:700 15px/1.25 system-ui,sans-serif; letter-spacing:normal;
+}
+.aoh-dialog .aoh-trophy-tools { position:sticky; top:0; z-index:1; padding:5px 0; background:#171318; }
+.aoh-dialog .trophy-list, .aoh-dialog .trophies-list, .aoh-dialog #ach-list {
+  max-height:none; height:auto; overflow:visible;
+}
 .aoh-primary { background:#6b2732 !important; border-color:#f4bf80 !important; }
 .aoh-status { min-height:24px; white-space:pre-wrap; overflow-wrap:anywhere; }
 .aoh-trophy-tools { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0; font:14px/1.4 system-ui,sans-serif; }
@@ -35,7 +76,7 @@ html.aoh-reduced-motion *,html.aoh-reduced-motion *::before,html.aoh-reduced-mot
 html.aoh-reduced-motion canvas { transform:none !important; }
 @media(max-width:480px) { .aoh-dialog { padding:17px; } .aoh-tools { gap:6px; margin:7px 0; } .aoh-tools button { flex:1 1 100px; padding:8px; } .aoh-dialog input[type=file] { width:100%; min-width:0; } .aoh-dialog label:has(input[type=file]) { flex-wrap:wrap; } }
 
-/* One quiet title screen; detailed cabinet controls live behind Game menu. */
+/* Cabinet artwork and primary actions share the title screen. */
 .aoh-menu-home, .aoh-menu-art, .aoh-menu-back { display: none !important; }
 body .aoh-menu-surface {
   position: fixed !important; inset: 0 0 0 auto !important;
@@ -48,6 +89,8 @@ body .aoh-menu-surface {
   overflow: auto !important; overscroll-behavior: contain;
 }
 body .aoh-menu-surface:not(.aoh-menu-expanded) > :not(.aoh-menu-home):not(.aoh-menu-art) { display: none !important; }
+body .aoh-menu-surface [data-aoh-title-duplicate] { display:none !important; }
+body .aoh-menu-surface .aoh-pause-help { display:none !important; }
 body .aoh-menu-surface > .aoh-menu-art {
   display: block !important; position: fixed !important; inset: 0 auto 0 0 !important;
   width: 54vw !important; height: 100dvh !important; max-width: none !important; max-height: none !important;
@@ -55,12 +98,14 @@ body .aoh-menu-surface > .aoh-menu-art {
 }
 body .aoh-menu-surface > .aoh-menu-home { display: grid !important; gap: 10px; width: min(100%, 380px); margin: auto; text-align: left; }
 body .aoh-menu-home h1 { margin: 0 0 8px; color: #fff1db; font: 700 clamp(22px, 3.5vw, 36px)/1.1 system-ui, sans-serif; letter-spacing: -.03em; text-shadow: none; }
-body .aoh-menu-home .aoh-menu-kicker { display: block !important; margin: 0; color: #bba990; font: 11px/1.3 system-ui,sans-serif; letter-spacing: .14em; }
+body .aoh-menu-home .aoh-mode-label { display:block !important; margin:0; color:#dfc6b4; font:14px/1.3 system-ui,sans-serif; }
+.aoh-menu-links { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:7px; }
 body .aoh-menu-home button, body .aoh-menu-surface > .aoh-menu-back {
   box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 10px 14px;
   border: 1px solid #67554c; border-radius: 8px; background: #241e24; color: #fff1db;
   font: 600 15px/1.3 system-ui,sans-serif; text-transform: none; letter-spacing: normal; box-shadow: none;
 }
+body .aoh-menu-home > .aoh-primary { min-height:52px; font-size:18px; }
 body .aoh-menu-surface.aoh-menu-expanded { display: block !important; }
 body .aoh-menu-surface.aoh-menu-expanded > .aoh-menu-home { display: none !important; }
 body .aoh-menu-surface.aoh-menu-expanded > .aoh-menu-back { display: block !important; position: sticky; top: 0; z-index: 20; margin-bottom: 16px; background: #342b31; }
@@ -74,10 +119,28 @@ body .aoh-menu-surface.aoh-menu-expanded > .aoh-menu-back { display: block !impo
   body .aoh-menu-surface { padding: 10px 16px !important; }
   body .aoh-menu-surface > .aoh-menu-home { gap: 6px; }
   body .aoh-menu-home h1 { font-size: 22px; margin-bottom: 0; }
-  body .aoh-menu-home .aoh-menu-kicker { display: none !important; }
 }
 /* Keep legacy floating statistics inside the detailed menu. */
 body .aoh-menu-surface .title-stats { position: static !important; width: auto !important; margin: 12px 0 !important; }
+.aoh-pause-screen {
+  position:fixed; inset:0; z-index:90; display:grid; place-items:center;
+  box-sizing:border-box; padding:12px; background:#09070cbd; color:#fff1db;
+}
+.aoh-pause-screen[hidden] { display:none !important; }
+.aoh-pause-card {
+  box-sizing:border-box; width:min(100%, 420px); max-height:100%; overflow:auto;
+  padding:16px; border:1px solid #99765f; border-radius:10px; background:#211921;
+  font:15px/1.4 system-ui,sans-serif; text-align:left;
+}
+.aoh-pause-card h2 { margin:0 0 12px; font:700 22px/1.25 system-ui,sans-serif; }
+.aoh-run-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.aoh-pause-card button {
+  min-height:44px; padding:7px 10px; border:1px solid #99765f; border-radius:7px;
+  background:#35252d; color:#fff1db; font:600 14px/1.25 system-ui,sans-serif;
+}
+.aoh-pause-card button:first-child { background:#6b2732; }
+body[data-aoh-game="horror-snake"] .aoh-pause-help { display:none !important; }
+body[data-aoh-game="horror-snake"]:has(#restartPaused:not([hidden])) .aoh-pause-help { display:inline-block !important; }
 
 /* Gameplay uses the viewport remaining inside the arcade frame. */
 body.aoh-playing {
@@ -176,7 +239,8 @@ body.aoh-playing .run-status,
 body.aoh-playing .controls > .key-strip,
 body.aoh-playing .controls > p { display: none !important; }
 body.aoh-playing .aoh-fit-controls { display: none !important; }
-body.aoh-playing.aoh-touch .aoh-fit-controls {
+body.aoh-playing.aoh-touch .aoh-fit-controls:not([hidden]),
+body.aoh-playing[data-aoh-game="bone-breaker"] .aoh-fit-controls:not([hidden]) {
   position: fixed !important;
   inset: auto max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)) !important;
   display: flex !important;
@@ -210,6 +274,22 @@ body.aoh-playing .aoh-fit-controls button {
   touch-action: none;
 }
 body.aoh-playing .aoh-fit-controls > button { flex: 1; }
+.aoh-large-buttons body.aoh-playing.aoh-touch .aoh-fit-controls button,
+.aoh-large-buttons body.aoh-playing.aoh-touch[data-aoh-game="flappy-bat"] #dive { min-height:54px !important; }
+.aoh-large-buttons body.aoh-playing.aoh-touch .aoh-fit-controls .dpad,
+.aoh-large-buttons body.aoh-playing.aoh-touch[data-aoh-game="horror-snake"] .mobile-controls {
+  grid-template: repeat(3,54px) / repeat(3,54px) !important;
+}
+.aoh-large-buttons body.aoh-playing.aoh-touch.aoh-landscape:is([data-aoh-game="graveyard-crossing"],[data-aoh-game="horror-snake"]) .aoh-fit-controls { width:184px !important; }
+body.aoh-playing[data-aoh-game="bone-breaker"] #bone-launch,
+body.aoh-playing[data-aoh-game="void-invaders"] #touch-fire,
+body.aoh-playing[data-aoh-game="blood-tunnel"] :is(.blood-fire-control,#touch-dash) { order:1; }
+html.aoh-swap-sides body.aoh-playing[data-aoh-game] :is(#bone-launch,#touch-fire,.blood-fire-control,#touch-dash,#mobileShootBtn) { order:-1; }
+.aoh-swap-sides body.aoh-playing[data-aoh-game="undead-arena"] .right-controls { order:-1; }
+.aoh-swap-sides body.aoh-playing.aoh-landscape[data-aoh-game="undead-arena"] .dpad { left:auto !important; right:max(6px,env(safe-area-inset-right)) !important; }
+.aoh-swap-sides body.aoh-playing.aoh-landscape[data-aoh-game="undead-arena"] .right-controls { right:auto !important; left:max(6px,env(safe-area-inset-left)) !important; }
+.aoh-key-hint { flex-basis:100%; color:#e4d7c9; font:13px/1.35 system-ui,sans-serif; }
+.aoh-key-hint[hidden] { display:none !important; }
 body.aoh-playing .aoh-fit-controls .dpad {
   position: static !important;
   display: grid !important;
@@ -269,12 +349,6 @@ body.aoh-playing.aoh-landscape[data-aoh-game="hell-climb"] .aoh-fit-controls { g
 body.aoh-playing[data-aoh-game="graveyard-crossing"] .aoh-fit-controls {
   flex-direction: column !important;
 }
-body.aoh-playing[data-aoh-game="graveyard-crossing"] .mobile-actions {
-  display: flex !important;
-  gap: 4px !important;
-  width: 100%;
-}
-body.aoh-playing[data-aoh-game="graveyard-crossing"] .mobile-actions button { flex: 1; }
 body.aoh-playing[data-aoh-game="horror-snake"] .aoh-fit-controls {
   display: none !important;
   grid-template: repeat(3, 44px) / repeat(3, 44px) !important;
@@ -291,11 +365,6 @@ body.aoh-playing.aoh-touch.aoh-landscape[data-aoh-game="graveyard-crossing"] .ao
 body.aoh-playing.aoh-touch.aoh-landscape[data-aoh-game="horror-snake"] .aoh-fit-controls {
   right: auto !important;
   width: 158px !important;
-}
-body.aoh-playing[data-aoh-game="graveyard-crossing"] .aoh-fit-controls .mobile-actions button {
-  min-width: 0 !important;
-  padding: 4px !important;
-  font-size: 11px !important;
 }
 
 /* Arena movement and aiming stay on opposite sides of the battlefield. */
@@ -366,9 +435,9 @@ body.aoh-playing[data-aoh-game="undead-arena"] #touchWeaponSelect {
   font: 13px system-ui, sans-serif;
   order: 2;
 }
+body.aoh-playing.aoh-touch.aoh-arena-simple[data-aoh-game="undead-arena"] :is(#touchAim, #touchWeaponSelect) { display:none !important; }
 body.aoh-playing.aoh-touch[data-aoh-game="hell-climb"] #pauseBtn,
-body.aoh-playing.aoh-touch[data-aoh-game="hell-climb"] #mainMenuBtn,
-body.aoh-playing[data-aoh-game="graveyard-crossing"] .mobile-actions [data-action="start"] { display: none !important; }
+body.aoh-playing.aoh-touch[data-aoh-game="hell-climb"] #mainMenuBtn { display: none !important; }
 body.aoh-playing .aoh-pause-restart {
   min-height: 44px;
   margin-top: 8px;

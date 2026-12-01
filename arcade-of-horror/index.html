@@ -24,10 +24,10 @@
   <link rel="stylesheet" href="arcade.css?v=29" />
   <script src="app-assets/developer-mode.js?v=1" defer></script>
   <script src="app-assets/mobile-runtime.js?v=2" defer></script>
-  <link rel="stylesheet" href="app-assets/arcade-ux.css?v=4" />
-  <script src="app-assets/save-data.js?v=2" defer></script>
-  <script src="app-assets/arcade-ux.js?v=4" defer></script>
-  <script src="arcade.js?v=27" defer></script>
+  <link rel="stylesheet" href="app-assets/arcade-ux.css?v=8" />
+  <script src="app-assets/save-data.js?v=3" defer></script>
+  <script src="app-assets/arcade-ux.js?v=8" defer></script>
+  <script src="arcade.js?v=30" defer></script>
 </head>
 <body class="app-booting">
   <section class="launch-screen" id="launchScreen" role="status" aria-live="polite" aria-busy="true">
@@ -85,7 +85,7 @@
         <div class="collection-meta" aria-label="Collection progress">
           <p class="game-total"><strong id="gameCount">0</strong> games available</p>
           <p><strong id="collectionMastery">0/414</strong> trophies claimed</p>
-          <p><strong id="collectionRecords">0/8</strong> records set</p>
+          <p hidden><strong id="collectionRecords">0/8</strong> records set</p>
           <p><strong id="dailyFeatured">Daily: Loading</strong></p>
         </div>
       </div>
@@ -98,6 +98,7 @@
       <span class="footer-rule"></span>
       <a href="privacy.html">Privacy</a>
       <div class="offline-tools" id="offlineTools" hidden>
+        <label>Save offline <select id="offlineSelection"><option value="all">All eight games · about 154 MB</option></select></label>
         <button type="button" id="offlineButton">Download for offline play</button>
         <span id="offlineStatus" role="status"></span>
       </div>

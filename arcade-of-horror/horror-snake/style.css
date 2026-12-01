@@ -366,6 +366,36 @@ h1 {
     inset 0 0 34px rgba(0, 0, 0, 0.82);
 }
 
+.hazard-warning {
+  position: absolute;
+  z-index: 2;
+  inset: 6px 6px auto;
+  width: max-content;
+  max-width: calc(100% - 12px);
+  margin: 0 auto;
+  padding: 4px 8px;
+  border: 1px solid #ffdc85;
+  border-radius: 6px;
+  color: #fff3d1;
+  background: #281707;
+  font: 700 clamp(10px, 2.6vw, 13px)/1.25 system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+
+.hazard-warning:empty {
+  opacity: 0;
+  padding: 0;
+  border: 0;
+}
+
+body.aoh-playing .hazard-warning {
+  position: fixed;
+  inset: calc(var(--aoh-canvas-top) + 8px) auto auto calc(var(--aoh-canvas-left) + var(--aoh-canvas-width) / 2);
+  max-width: calc(var(--aoh-canvas-width) - 16px);
+  transform: translateX(-50%);
+}
+
 .game-area::before {
   content: "";
   position: absolute;

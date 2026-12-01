@@ -87,7 +87,12 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   const startActionButtons = Array.from(document.querySelectorAll('[data-action="start"]'));
   const pauseActionButtons = Array.from(document.querySelectorAll('[data-action="pause"]'));
   const quickMenu = document.getElementById("quickMenu");
-  const beginNightBtn = document.getElementById("beginNight");
+  const pauseMenu = document.getElementById("pauseMenu");
+  const nightRules = document.getElementById("nightRules");
+  const nightRite = document.getElementById("nightRite");
+  const crossingObjective = document.getElementById("crossingObjective");
+  const crossingResult = document.getElementById("crossingResult");
+  const crossingResultSummary = document.getElementById("crossingResultSummary");
   const quickSoundToggle = document.getElementById("quickSoundToggle");
   const quickTrophiesBtn = document.getElementById("quickTrophiesBtn");
   const trophiesBtn = document.getElementById("trophiesBtn");
@@ -117,7 +122,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   const closeTrophiesBtn = document.getElementById("closeTrophies");
 
   const TROPHIES = [
-    { id: "first_step", name: "First Crossing", desc: "Start a run.", test: () => game.level >= 1 && game.mode !== "menu" },
+    { id: "first_step", name: "First Crossing", desc: "Seal your first grave.", test: () => game.runGraves >= 1 },
     { id: "score_1000", progress: () => ({ metric: "score", current: game.score, target: 1000 }),  name: "Lantern Purse", desc: "Score 1,000 points.", test: () => game.score >= 1000 },
     { id: "score_3000", progress: () => ({ metric: "score", current: game.score, target: 3000 }),  name: "Moonlit Hoard", desc: "Score 3,000 points.", test: () => game.score >= 3000 },
     { id: "night_2", progress: () => ({ metric: "night", current: game.level, target: 2 }),  name: "Second Night", desc: "Reach night 2.", test: () => game.level >= 2 },
@@ -276,7 +281,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       name.textContent = trophy.name;
       desc.textContent = trophy.desc;
       row.append(name, desc);
-    window.ArcadeUX.trophy(row, unlocked, trophy.progress?.());
+    window.ArcadeUX.trophy(row, unlocked, trophy.progress?.(), trophy);
       return row;
     }));
   }
@@ -518,7 +523,6 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   document.querySelectorAll("[data-action]").forEach((button) => {
     button.addEventListener("click", () => handleAction(button.dataset.action));
   });
-  beginNightBtn.addEventListener("click", () => handleAction("start"));
   let resumeAfterTrophies = false;
   let trophyTrigger;
   function openTrophies(event) {
@@ -616,7 +620,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       return;
     }
 
-    game.time -= dt;
+    if (!game.awaitingFirstMove) game.time -= dt;
     if (game.time <= 0) {
       if (window.ArcadeDeveloperMode?.preventDeath?.("graveyard-crossing", "timer expired")) {
         game.time = Math.max(30, Math.round(game.levelTime * 0.45));
@@ -628,13 +632,8 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
 
       game.time = 0;
       game.lives = 0;
-      game.mode = "gameOver";
-      commitCareerStats();
       playSound("gameover");
-      showMessage("Dawn broke before the ritual was complete", 2);
-      updateStatusPanel();
-      updateRecords();
-      submitNationalScore(game.score);
+      finishRun("Dawn broke before the ritual was complete.");
       return;
     }
 
@@ -645,6 +644,8 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   }
 
   function startRun() {
+    window.ArcadeUX.clearResult();
+    game.previousBest = game.highScore;
     trophyFlags = { wardSaved: false, relicFound: false };
     game.level = 1;
     game.score = 0;
@@ -673,6 +674,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       game.time = Math.max(game.time, game.levelTime);
     }
     if (dailyBoost) showMessage(`Daily offering: ${dailyBoost.label}`, 2);
+    focusCanvas();
     playSound("start");
   }
 
@@ -696,8 +698,9 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     game.deathEchoes = [];
     game.scorePopups = [];
     resetPlayer();
-    showMessage(`Night ${game.level}: ${game.modifier.name}`, 2.4);
-    game.mode = "briefing";
+    game.awaitingFirstMove = game.level === 1;
+    if (game.level > 1) showMessage(`Night ${game.level}: ${game.modifier.name}`, 2.4);
+    game.mode = "playing";
     updateStatusPanel();
     updateRecords();
   }
@@ -972,6 +975,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     player.x = clamp(player.x, CELL / 2, W - CELL / 2);
     player.row = clamp(player.row, 0, ROWS - 1);
     if (oldX !== player.x || oldRow !== player.row) {
+      game.awaitingFirstMove = false;
       pushHopBurst(oldX, rowY(oldRow) + CELL / 2, player.x, rowY(player.row) + CELL / 2);
       playSound("hop");
     }
@@ -1108,18 +1112,23 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     playSound(game.lives <= 0 ? "gameover" : "hit");
 
     if (game.lives <= 0) {
-      game.mode = "gameOver";
-      commitCareerStats();
-      showMessage("Game over", 2);
-      updateStatusPanel();
-      updateRecords();
-      submitNationalScore(game.score);
+      finishRun(reason);
       return;
     }
 
     resetPlayer();
     player.invulnerable = 1.4;
     showMessage(`${reason} -7 seconds`, 1.7);
+  }
+
+  function finishRun(reason) {
+    game.mode = "gameOver";
+    commitCareerStats();
+    showMessage(reason, 2);
+    updateStatusPanel();
+    updateRecords();
+    submitNationalScore(game.score);
+    window.ArcadeUX.result({ reason, value: game.score, best: game.previousBest });
   }
 
   function resetPlayer() {
@@ -1237,11 +1246,6 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     if (action === "start") {
       if (game.mode === "menu" || game.mode === "gameOver") {
         startRun();
-      } else if (game.mode === "briefing") {
-        game.mode = "playing";
-        showMessage(`Bonus rite: ${game.rite.name}`, 1.5);
-        updateControlButtons();
-        focusCanvas();
       } else if (game.mode === "paused") {
         game.mode = "playing";
         showMessage("Back into the dark", 1);
@@ -1269,11 +1273,19 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       return;
     }
 
+    if (action === "title") {
+      prepareMenuScene();
+      window.ArcadeUX.focusPlay();
+      return;
+    }
+
     movePlayer(action);
   }
 
   function pauseForBackground() {
     if (document.hidden || !document.hasFocus()) {
+      game.pendingMove = null;
+      touchStart = null;
       if (game.mode === "playing") {
         game.mode = "paused";
         showMessage("The crossing waits", 1);
@@ -1309,7 +1321,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   }
 
   function onCanvasClick() {
-    if (game.mode === "menu" || game.mode === "briefing" || game.mode === "gameOver" || game.mode === "paused") {
+    if (game.mode === "menu" || game.mode === "gameOver" || game.mode === "paused") {
       handleAction("start");
     }
   }
@@ -1379,14 +1391,8 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     drawHud();
     drawVignette();
 
-    if (game.mode === "briefing") {
-      drawBriefing();
-    } else if (game.mode === "paused") {
-      drawCurtain("Paused", "Press start to return");
-    } else if (game.mode === "levelClear") {
+    if (game.mode === "levelClear") {
       drawLevelClear();
-    } else if (game.mode === "gameOver") {
-      drawGameOver();
     }
 
     ctx.restore();
@@ -1647,8 +1653,8 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
 
   function drawSafeRow(y, row) {
     const grad = ctx.createLinearGradient(0, y, 0, y + CELL);
-    grad.addColorStop(0, row === 14 ? "rgba(26, 32, 21, 0.55)" : "rgba(21, 27, 17, 0.5)");
-    grad.addColorStop(1, row === 14 ? "rgba(10, 17, 10, 0.52)" : "rgba(7, 12, 7, 0.46)");
+    grad.addColorStop(0, row === 14 ? "rgba(49, 71, 46, 0.86)" : "rgba(35, 58, 41, 0.76)");
+    grad.addColorStop(1, row === 14 ? "rgba(26, 44, 31, 0.82)" : "rgba(17, 32, 23, 0.78)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, y, W, CELL);
 
@@ -1698,7 +1704,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       ctx.stroke();
     }
 
-    ctx.globalAlpha = 0.34;
+    ctx.globalAlpha = 0.65;
     ctx.strokeStyle = "#9ad7a1";
     ctx.setLineDash([5, 14]);
     ctx.beginPath();
@@ -1787,7 +1793,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   }
 
   function drawEdgeWarnings() {
-    if (game.mode !== "playing" && game.mode !== "briefing") {
+    if (game.mode !== "playing") {
       return;
     }
 
@@ -1905,16 +1911,23 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   function drawWaterCarrier(entity, lane) {
     const y = rowY(lane.row) + CELL / 2 + Math.sin(entity.wobble) * 2;
     const spriteName = entity.look || "coffin";
-
     if (canDrawSprite(spriteName)) {
       drawEntityShadow(entity.x + 10, rowY(lane.row) + 36, entity.width - 20, 8, 0.28);
       drawSprite(spriteName, entity.x + entity.width / 2, y + 1, entity.width, entity.height || 36, {
         flipX: lane.speed < 0,
       });
-      return;
+    } else {
+      drawCoffin(entity, lane);
     }
 
-    drawCoffin(entity, lane);
+    ctx.save();
+    ctx.strokeStyle = "#9ae9c9";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(entity.x + 6, y + 17);
+    ctx.lineTo(entity.x + entity.width - 6, y + 17);
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawCrocodile(entity, lane) {
@@ -2471,62 +2484,6 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     ctx.fillRect(0, 0, W, H);
   }
 
-  function drawGameOver() {
-    drawCurtainBase(0.8);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#ffe8db";
-    ctx.font = "700 46px Georgia, serif";
-    ctx.shadowColor = "rgba(178, 28, 31, 0.5)";
-    ctx.shadowBlur = 16;
-    ctx.fillText("THE NIGHT WON", W / 2, 245);
-    ctx.shadowBlur = 0;
-    ctx.font = "22px Georgia, serif";
-    ctx.fillStyle = "#e7d6c2";
-    ctx.fillText(`Score ${game.score}`, W / 2, 306);
-    ctx.fillText(`High Score ${game.highScore}`, W / 2, 340);
-    ctx.fillText(`Best Night ${game.bestLevel}`, W / 2, 374);
-    ctx.font = "18px Georgia, serif";
-    ctx.fillStyle = "#f2cf8a";
-    ctx.fillText(`Bonus rites fulfilled ${game.ritesCompleted}`, W / 2, 404);
-    drawMenuButton(W / 2 - 104, 444, 208, 48, "TRY AGAIN");
-    ctx.textAlign = "start";
-  }
-
-  function drawBriefing() {
-    const tier = currentDreadTier();
-    drawCurtainBase(0.8);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#f2cf8a";
-    ctx.font = "700 17px Georgia, serif";
-    ctx.fillText(`NIGHT ${game.level}`, W / 2, 208);
-    ctx.fillStyle = "#ffe8db";
-    ctx.font = "700 40px Georgia, serif";
-    ctx.fillText(game.modifier.name.toUpperCase(), W / 2, 254);
-    ctx.fillStyle = "#ddd0c1";
-    ctx.font = "17px Georgia, serif";
-    ctx.fillText(game.modifier.description, W / 2, 292);
-    ctx.fillStyle = "#cfe1c9";
-    ctx.font = "14px Georgia, serif";
-    ctx.fillText(`DREAD ${tier.name.toUpperCase()} - ${tier.description}`, W / 2, 322);
-
-    ctx.fillStyle = "#9ad7a1";
-    ctx.font = "700 14px Georgia, serif";
-    ctx.fillText("OPTIONAL BONUS RITE", W / 2, 358);
-    ctx.fillStyle = "#ffe8db";
-    ctx.font = "700 24px Georgia, serif";
-    ctx.fillText(`${game.rite.name.toUpperCase()}  +${game.rite.reward}`, W / 2, 390);
-    ctx.fillStyle = "#ddd0c1";
-    ctx.font = "16px Georgia, serif";
-    ctx.fillText(game.rite.detail, W / 2, 422);
-    ctx.fillStyle = "#cfe1c9";
-    ctx.font = "15px Georgia, serif";
-    ctx.fillText(`${Math.ceil(game.levelTime)} seconds of moonlight. Graves restore 5; damage costs 7.`, W / 2, 460);
-    ctx.fillText("Every two fulfilled rites restore one life.", W / 2, 486);
-    ctx.textAlign = "start";
-  }
-
   function drawLevelClear() {
     drawCurtainBase(0.72);
     ctx.textAlign = "center";
@@ -2546,22 +2503,6 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     ctx.font = "15px Georgia, serif";
     ctx.fillStyle = "#cfe1c9";
     ctx.fillText("The next curse gathers...", W / 2, 419);
-    ctx.textAlign = "start";
-  }
-
-  function drawCurtain(title, subtitle) {
-    drawCurtainBase(0.68);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#ffe8db";
-    ctx.font = "700 44px Georgia, serif";
-    ctx.shadowColor = "rgba(255, 184, 112, 0.36)";
-    ctx.shadowBlur = 12;
-    ctx.fillText(title.toUpperCase(), W / 2, 302);
-    ctx.shadowBlur = 0;
-    ctx.font = "20px Georgia, serif";
-    ctx.fillStyle = "#ddcfc2";
-    ctx.fillText(subtitle, W / 2, 350);
     ctx.textAlign = "start";
   }
 
@@ -2807,23 +2748,23 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
 
   function updateControlButtons() {
     document.body.dataset.gameMode = game.mode;
-    const briefing = game.mode === "briefing";
-    if (beginNightBtn.hidden === briefing) {
-      beginNightBtn.hidden = !briefing;
-      if (briefing) beginNightBtn.focus({ preventScroll: true });
+    const paused = game.mode === "paused";
+    const ended = game.mode === "gameOver";
+    pauseMenu.hidden = !paused;
+    crossingResult.hidden = !ended;
+    if (paused && game.rite) {
+      nightRules.textContent = `Night ${game.level} · ${game.modifier.name}. ${game.modifier.description} ${Math.ceil(game.time)} seconds left.`;
+      nightRite.textContent = `Optional rite · ${game.rite.name}. ${game.rite.detail}`;
     }
-    const startLabel = game.mode === "paused"
-      ? "Resume"
-      : game.mode === "briefing"
-        ? "Begin"
-        : game.mode === "gameOver"
-          ? "Retry"
-          : "Start";
-    const pauseLabel = game.mode === "paused" ? "Resume" : "Pause";
+    if (ended) crossingResultSummary.textContent = `Night ${game.level}`;
+    crossingObjective.textContent = game.level === 1 && !game.graves.size
+      ? "Reach the top and seal a grave."
+      : `Night ${game.level} · Sealed graves ${game.graves.size}/${GRAVE_COLS.length}`;
+    const startLabel = paused ? "Resume" : ended ? "Retry" : "Play";
+    const pauseLabel = paused ? "Resume" : "Pause";
 
     startActionButtons.forEach((button) => {
       button.textContent = startLabel;
-      button.setAttribute("aria-label", `${startLabel} game`);
     });
 
     pauseActionButtons.forEach((button) => {
@@ -2836,7 +2777,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     });
 
     if (quickMenu) {
-      const showQuickMenu = game.mode === "menu" || game.mode === "gameOver";
+      const showQuickMenu = game.mode === "menu";
       quickMenu.hidden = !showQuickMenu;
       quickMenu.setAttribute("aria-hidden", String(!showQuickMenu));
     }
@@ -2997,9 +2938,9 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   }
 
 window.ArcadeUX.registerGame({
-  active: () => ["playing","paused","briefing"].includes(game.mode),
-  paused: () => game.mode !== "playing",
+  active: () => ["playing","paused"].includes(game.mode),
+  paused: () => game.mode === "paused",
   pause: value => { if ((game.mode === "paused") !== value) handleAction("pause"); },
-  label: () => "Night " + game.level
+  label: () => "Night 1"
 });
 })();

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="style.css?v=36" />
   <link rel="stylesheet" href="../app-assets/leaderboard.css?v=2" />
   <link rel="stylesheet" href="../app-assets/daily-rewards.css" />
-  <link rel="stylesheet" href="../app-assets/arcade-ux.css?v=4" />
+  <link rel="stylesheet" href="../app-assets/arcade-ux.css?v=8" />
 </head>
 <body>
   <header class="hud">
@@ -30,10 +30,10 @@
       <button id="shootBtn" class="hud-action" type="button">Shoot</button>
       <button id="trophyBtn" class="hud-action" type="button" title="View trophies">Trophies <span id="trophyCount">0/50</span></button>
       <button id="pauseBtn" class="hud-action" type="button">Pause</button>
-      <button id="mainMenuBtn" class="hud-action" type="button">Main Menu</button>
+      <button id="mainMenuBtn" class="hud-action" type="button">Game title</button>
       <button id="muteBtn" class="hud-action" type="button">Mute</button>
       <button id="modeBtn" class="hud-action" type="button" title="Switch between Classic, Daily, and Hell">Mode</button>
-      <button id="restart" class="hud-action" type="button">Restart</button>
+      <button id="restart" class="hud-action" type="button">Retry</button>
     </div>
   </header>
 
@@ -48,7 +48,7 @@
         <button id="mobileShootBtn" type="button">Shoot</button>
         <button id="mobileTiltBtn" type="button">Tilt: Off</button>
         <button id="mobilePauseBtn" type="button">Pause</button>
-        <button id="mobileMainMenuBtn" type="button">Main Menu</button>
+        <button id="mobileMainMenuBtn" type="button">Game title</button>
       </div>
     </section>
   </main>
@@ -115,8 +115,8 @@
       <div class="panel-title">PAUSED</div>
       <div class="menu-actions">
         <button id="resumeBtn" type="button">Resume</button>
-        <button id="pauseMenuBtn" type="button">Main Menu</button>
-          <button id="restartPaused" class="aoh-pause-restart" type="button">Restart run</button>
+        <button id="pauseMenuBtn" type="button">Game title</button>
+          <button id="restartPaused" class="aoh-pause-restart" type="button">Retry</button>
       </div>
       <div class="pause-sound-row">
         <button id="pauseMusicBtn" type="button">Music: On</button>
@@ -133,8 +133,8 @@
       <div class="panel-sub" id="resultLine"></div>
       <div class="recap-grid" id="runRecap"></div>
       <div class="game-over-actions">
-        <button id="playAgain" type="button">Play Again</button>
-        <button id="gameOverMenuBtn" type="button">Main Menu</button>
+        <button id="playAgain" type="button">Retry</button>
+        <button id="gameOverMenuBtn" type="button">Game title</button>
       </div>
     </div>
   </div>
@@ -166,8 +166,8 @@
   <script src="../app-assets/leaderboard.js?v=2"></script>
   <script src="../app-assets/daily-rewards.js?v=2"></script>
   <script src="../app-assets/mobile-runtime.js?v=2"></script>
-  <script src="../app-assets/save-data.js?v=2"></script>
-  <script src="../app-assets/arcade-ux.js?v=4"></script>
-  <script src="game.js?v=36" defer></script>
+  <script src="../app-assets/save-data.js?v=3"></script>
+  <script src="../app-assets/arcade-ux.js?v=8"></script>
+  <script src="game.js?v=41" defer></script>
 </body>
 </html>

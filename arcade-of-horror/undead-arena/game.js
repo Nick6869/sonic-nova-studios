@@ -198,10 +198,13 @@ const HS_KEY = "undead_arena_best";
 const SOUND_KEY = "undead_arena_sound";
 const AUTO_AIM_KEY = "undead_arena_auto_aim";
 const AUTO_FIRE_KEY = "undead_arena_auto_fire";
+const TOUCH_CONTROLS_KEY = "undead_arena_full_touch_controls";
 const TROPHY_KEY = "undead_arena_trophies_v1";
 const CAREER_KEY = "undead_arena_career_v1";
 let autoAimEnabled = getStorageFlag(AUTO_AIM_KEY, true);
 let autoFireEnabled = getStorageFlag(AUTO_FIRE_KEY, false);
+let fullTouchControls = getStorageFlag(TOUCH_CONTROLS_KEY, false);
+const touchModeButtons = [document.getElementById("titleTouchMode"), document.getElementById("pauseTouchMode")];
 const DASH_COOLDOWN = 150;
 const DASH_DISTANCE = 108;
 function getBest() {
@@ -371,7 +374,7 @@ function renderTrophies() {
     name.textContent = trophy.name;
     desc.textContent = trophy.desc;
     row.append(name, desc);
-    window.ArcadeUX.trophy(row, unlocked, trophy.progress?.());
+    window.ArcadeUX.trophy(row, unlocked, trophy.progress?.(), trophy);
     return row;
   }));
 }
@@ -453,6 +456,11 @@ function updateAssistButtons() {
     button.textContent = `Auto Fire: ${autoFireEnabled ? "On" : "Off"}`;
     button.setAttribute("aria-pressed", String(autoFireEnabled));
   });
+  const simple = z_level === 1 && autoAimEnabled && !fullTouchControls;
+  if (document.body.classList.contains("aoh-arena-simple") !== simple) {
+    document.body.classList.toggle("aoh-arena-simple", simple);
+  }
+  for (const button of touchModeButtons) button.setAttribute("aria-pressed", String(fullTouchControls));
 }
 
 function initAudio() {
@@ -536,6 +544,7 @@ function chooseUpgradeOptions() {
 
 function showUpgradeChoices() {
   z_pendingUpgrade = true;
+  arenaMusic.sync();
   keys = {};
   releaseTouchAim();
   releaseTouchFire();
@@ -565,6 +574,11 @@ function selectUpgrade(upgrade) {
   upgradeOverlay.classList.add("hidden");
   upgradeOverlay.setAttribute("aria-hidden", "true");
   resetZombieLevel();
+  arenaMusic.sync();
+  if (z_level === 2 && autoAimEnabled && !fullTouchControls && document.body.classList.contains("aoh-touch")) {
+    z_waveBanner = "Wave 2 · Switch weapons below";
+    z_waveBannerTimer = 240;
+  }
   updateUI();
 }
 
@@ -640,6 +654,8 @@ function updateUI() {
 }
 
 function initZombie() {
+  window.ArcadeUX.clearResult();
+  lastHitCause = "Overwhelmed by the dead.";
   isGameOver = false;
   setPaused(false);
   score = 0;
@@ -675,18 +691,33 @@ function initZombie() {
 
 function showTitleScreen() {
   isTitleScreen = true;
+  arenaMusic.sync();
   titleScreen.hidden = false;
   titleScreen.setAttribute("aria-hidden", "false");
   updateActionButtons();
 }
 
+function returnToGameTitle() {
+  initZombie();
+  showTitleScreen();
+  window.ArcadeUX.focusPlay();
+}
+
+function showOpeningTouchHint() {
+  if (!document.body.classList.contains("aoh-touch") || !document.body.classList.contains("aoh-arena-simple")) return;
+  z_waveBanner = "Move · Hold Fire · Dash";
+  z_waveBannerTimer = 240;
+}
+
 function startRun() {
   if (!isTitleScreen) return;
   isTitleScreen = false;
+  arenaMusic.restart();
   titleScreen.hidden = true;
   titleScreen.setAttribute("aria-hidden", "true");
   keys = {};
   initAudio();
+  showOpeningTouchHint();
   applyDailyArenaBoost();
   updateActionButtons();
 }
@@ -1880,6 +1911,7 @@ function isOnScreen(x, y, w, h) {
 
 function showGameOver() {
   if (isGameOver) return;
+  const previousBest = bestScore;
   isGameOver = true;
   setPaused(false);
   const newRecord = score > bestScore;
@@ -1902,6 +1934,7 @@ function showGameOver() {
   overlay.classList.remove("hidden");
   overlay.setAttribute("aria-hidden", "false");
   updateUI();
+  window.ArcadeUX.result({ reason: lastHitCause, value: score, best: previousBest });
 }
 
 const FIXED_FRAME_MS = 1000 / 60;
@@ -2038,6 +2071,7 @@ canvas.addEventListener("pointercancel", () => {
 function setPaused(paused) {
   if (isTitleScreen || (paused && isGameOver)) return;
   isPaused = paused;
+  arenaMusic.sync();
   keys = {};
   touchDirections.clear();
   pointer.active = false;
@@ -2065,6 +2099,8 @@ function hardReset() {
   titleScreen.hidden = true;
   titleScreen.setAttribute("aria-hidden", "true");
   initZombie();
+  arenaMusic.restart();
+  showOpeningTouchHint();
   applyDailyArenaBoost();
   loop();
 }
@@ -2072,7 +2108,16 @@ function hardReset() {
 startRunBtn.addEventListener("click", startRun);
 restartBtn.addEventListener("click", hardReset);
 document.getElementById("restartPaused").addEventListener("click", hardReset);
+document.getElementById("pauseGameTitle").addEventListener("click", returnToGameTitle);
+document.getElementById("resultGameTitle").addEventListener("click", returnToGameTitle);
 playAgainBtn.addEventListener("click", hardReset);
+for (const button of touchModeButtons) {
+  button.addEventListener("click", () => {
+    fullTouchControls = !fullTouchControls;
+    setStorageFlag(TOUCH_CONTROLS_KEY, fullTouchControls);
+    updateAssistButtons();
+  });
+}
 soundToggleBtn.addEventListener("click", () => setSoundEnabled(!soundEnabled));
 titleSoundToggleBtn?.addEventListener("click", () => setSoundEnabled(!soundEnabled));
 autoAimToggleBtn.addEventListener("click", () => {
@@ -2177,6 +2222,12 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) setPaused(true);
 });
 
+const arenaMusic = window.ArcadeUX.loopMusic("assets/arena-loop.wav", {
+  volume: 0.43,
+  playing: () => !isTitleScreen && !isPaused && !isGameOver && !z_pendingUpgrade,
+  rate: () => 1 + Math.min(0.24, (z_level - 1) * 0.035)
+});
+
 initZombie();
 updateSoundButton();
 updateAssistButtons();
@@ -2186,6 +2237,7 @@ showTitleScreen();
 loop();
 
 window.ArcadeUX.registerGame({
+  inRun: () => Boolean(z_pendingUpgrade),
   active: () => !isTitleScreen && !isGameOver && !z_pendingUpgrade,
   paused: () => isPaused,
   pause: setPaused,

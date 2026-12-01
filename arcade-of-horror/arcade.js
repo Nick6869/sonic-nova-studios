@@ -6,7 +6,7 @@
       id: "hell-climb",
       title: "Hell Climb",
       genre: "Vertical Platformer",
-      description: "Leap upward through the inferno before it claims you.",
+      description: "Leap between platforms and climb out of the pit.",
       art: "hub-assets/hellclimb.webp",
       accent: "#f04bff",
       orientation: "portrait-primary"
@@ -15,7 +15,7 @@
       id: "flappy-bat",
       title: "Flappy Bat",
       genre: "Flight Survival",
-      description: "Thread your flight through a haunted midnight skyline.",
+      description: "Flap through narrow gaps and scoop up coins.",
       art: "hub-assets/flappybat.webp",
       accent: "#53dfff",
       orientation: "portrait-primary"
@@ -24,7 +24,7 @@
       id: "void-invaders",
       title: "Void Invaders",
       genre: "Space Shooter",
-      description: "Drive an alien nightmare back into the dark between stars.",
+      description: "Shoot down enemy waves and upgrade your ship.",
       art: "hub-assets/voidinvaders.webp",
       accent: "#8e52ff",
       orientation: "portrait-primary"
@@ -33,7 +33,7 @@
       id: "blood-tunnel",
       title: "Blood Tunnel",
       genre: "Endless Runner",
-      description: "Dash through a living artery while walls, debris, and stalkers close in.",
+      description: "Dash through a living tunnel and dodge its traps.",
       art: "hub-assets/bloodtunnel.webp",
       accent: "#ff4b4b",
       orientation: "portrait-primary"
@@ -42,7 +42,7 @@
       id: "bone-breaker",
       title: "Bone Breaker",
       genre: "Brick Breaker",
-      description: "Shatter the cursed bone wall and survive the ricochet.",
+      description: "Bounce the ball to break bones and collect relics.",
       art: "hub-assets/bonebreaker.webp",
       accent: "#53dfff",
       orientation: "portrait-primary"
@@ -51,7 +51,7 @@
       id: "undead-arena",
       title: "Undead Arena",
       genre: "Top-Down Shooter",
-      description: "Hold the line while the dead close in from every side.",
+      description: "Outmaneuver the undead and survive their waves.",
       art: "hub-assets/undeadarena.webp",
       accent: "#f04bff",
       orientation: "landscape-primary"
@@ -60,7 +60,7 @@
       id: "horror-snake",
       title: "Serpent Sin",
       genre: "Arcade Survival",
-      description: "Feed the curse and grow through the graveyard.",
+      description: "Eat brains, grow longer, and steer clear of your tail.",
       art: "hub-assets/serpentsin.webp",
       accent: "#53dfff",
       orientation: "portrait-primary"
@@ -69,7 +69,7 @@
       id: "graveyard-crossing",
       title: "Graveyard Crossing",
       genre: "Lane Crossing",
-      description: "Cross the cursed road and seal every restless grave.",
+      description: "Dodge traffic, cross the river, and seal the graves.",
       art: "hub-assets/graveyardcrossing.webp",
       accent: "#8e52ff",
       orientation: "portrait-primary"
@@ -361,7 +361,7 @@
     const secondary = runs > 0
       ? `${plural(runs, "pact")} | ${formatNumber(career.escapes)} escapes | ${formatNumber(career.brains)} brains`
       : trophies > 0 ? `${trophyProgressText("horror-snake")} | pact ${label}` : `Pact ${label}`;
-    return makeProgress(`High score ${formatNumber(best)}`, secondary, best > 0 || hasStoredValue("horrorSnakeDifficulty") || trophies > 0 || runs > 0, best > 0);
+    return makeProgress(`High score ${formatNumber(best)}`, secondary, best > 0 || trophies > 0 || runs > 0, best > 0);
   }
 
   function readUndeadArenaProgress() {
@@ -407,6 +407,7 @@
     const progressById = new Map(games.map(game => [game.id, readGameProgress(game.id)]));
     document.querySelectorAll(".game-card").forEach((card) => {
       const progress = progressById.get(card.dataset.game);
+      const progressPanel = card.querySelector(".card-progress");
       const primary = card.querySelector("[data-progress-primary]");
       const secondary = card.querySelector("[data-progress-secondary]");
       if (primary) {
@@ -415,6 +416,7 @@
       if (secondary) {
         secondary.textContent = progress.secondary;
       }
+      progressPanel.hidden = !progress.hasProgress;
       card.classList.toggle("has-progress", progress.hasProgress);
       card.classList.toggle("is-daily", card.dataset.game === featured.id);
     });
@@ -432,6 +434,7 @@
     }
     if (collectionRecords) {
       collectionRecords.textContent = `${recordsSet}/${games.length}`;
+      collectionRecords.parentElement.hidden = recordsSet === 0;
     }
     if (dailyFeatured) {
       dailyFeatured.textContent = `Daily: ${featured.title}`;
@@ -454,6 +457,8 @@
       const genre = makeElement("span", "card-genre", game.genre);
       const title = makeElement("h3", "", game.title);
       const description = makeElement("p", "", game.description);
+      description.id = `description-${game.id}`;
+      card.setAttribute("aria-describedby", description.id);
       const progress = makeElement("span", "card-progress");
       const progressPrimary = makeElement("span", "progress-primary");
       const progressSecondary = makeElement("span", "progress-secondary");
@@ -561,6 +566,7 @@
   }
 
   function showArcade() {
+    const returnedFrom = currentGame?.id;
     arcadeScreen.hidden = false;
     playerScreen.hidden = true;
     document.body.classList.remove("playing");
@@ -576,6 +582,7 @@
     if (!isStandaloneDisplay()) {
       void exitFullscreen();
     }
+    if (returnedFrom) grid.querySelector('[data-game="' + returnedFrom + '"]')?.focus({ preventScroll: true });
   }
 
   function route() {
@@ -608,10 +615,13 @@
   }
 
   function finishFrameLoading() {
+    if (!currentGame || !frameShell.classList.contains("is-loading") ||
+        !gameFrame.contentDocument?.querySelector(".aoh-menu-home")) return;
     clearTimeout(frameLoadTimer);
     frameShell.classList.remove("is-loading");
     if (currentGame) {
       gameFrame.title = `${currentGame.title} game`;
+      gameFrame.contentWindow?.ArcadeUX?.focusPlay();
     }
   }
 
@@ -798,27 +808,26 @@
       return;
     }
 
-    window.setTimeout(() => {
-      launchScreen.setAttribute("aria-busy", "false");
-      launchScreen.classList.add("is-hidden");
-      document.body.classList.remove("app-booting");
-
-      window.setTimeout(() => {
-        launchScreen.hidden = true;
-      }, 320);
-    }, 520);
+    launchScreen.setAttribute("aria-busy", "false");
+    launchScreen.classList.add("is-hidden");
+    launchScreen.hidden = true;
+    document.body.classList.remove("app-booting");
   }
 
   function connectOfflineTools(worker) {
     const tools = document.querySelector("#offlineTools");
     const button = document.querySelector("#offlineButton");
     const status = document.querySelector("#offlineStatus");
+    const selection = document.querySelector("#offlineSelection");
+    const sizes = { "hell-climb": 46, "flappy-bat": 22, "void-invaders": 18, "blood-tunnel": 23, "bone-breaker": 14, "undead-arena": 14, "horror-snake": 13, "graveyard-crossing": 18 };
+    for (const game of games) selection.add(new Option(game.title + " · about " + sizes[game.id] + " MB", game.id));
     let downloading = false;
     let ready = false;
 
     function refreshButton() {
       button.disabled = ready || downloading || !navigator.onLine;
-      if (ready) button.textContent = "Available offline";
+      button.textContent = ready ? "Available offline" : selection.value === "all" ? "Download for offline play" : "Save this game offline";
+      selection.disabled = downloading;
     }
 
     function request(type, onMessage) {
@@ -827,18 +836,26 @@
         onMessage(data);
         if (data.complete === undefined) channel.port1.close();
       };
-      worker.postMessage({ type }, [channel.port2]);
+      worker.postMessage({ type, cabinet: selection.value }, [channel.port2]);
     }
 
     tools.hidden = false;
     refreshButton();
     window.addEventListener("online", refreshButton);
     window.addEventListener("offline", refreshButton);
-    request("offline-status", state => { ready = state.ready; refreshButton(); });
+    function checkSelection() {
+      const cabinet = selection.value;
+      ready = false;
+      status.textContent = "";
+      refreshButton();
+      request("offline-status", state => { if (cabinet === selection.value && !downloading) { ready = state.ready; refreshButton(); } });
+    }
+    selection.addEventListener("change", checkSelection);
+    checkSelection();
     button.addEventListener("click", () => {
       downloading = true;
       refreshButton();
-      status.textContent = "Downloading all eight cabinets…";
+      status.textContent = "Downloading " + (gameById.get(selection.value)?.title || "all eight games") + "…";
       request("download-offline", state => {
         if (state.complete !== undefined) {
           status.textContent = "Downloaded " + state.complete + " of " + state.total + " files";
@@ -846,7 +863,7 @@
         }
         downloading = false;
         ready = Boolean(state.ready);
-        status.textContent = state.error || "All eight cabinets are ready to play offline.";
+        status.textContent = state.error || "Ready to play offline.";
         refreshButton();
       });
     });
@@ -903,20 +920,15 @@
   }
 
   window.arcadeHandleAndroidBack = () => {
-    const currentDocument = currentGame ? gameFrame.contentDocument : document;
-    const openDialogs = currentDocument?.querySelectorAll("dialog[open]");
-    if (openDialogs?.length) {
-      openDialogs[openDialogs.length - 1].close();
-      return true;
-    }
-    if (!currentGame) return false;
-    const menuBack = currentDocument?.querySelector(".aoh-menu-expanded .aoh-menu-back");
-    if (menuBack?.getClientRects().length) menuBack.click();
-    else returnToArcade();
+    if (!currentGame) return window.ArcadeUX?.back() || false;
+    if (gameFrame.contentWindow?.ArcadeUX?.back()) return true;
+    returnToArcade();
     return true;
   };
 
-  document.querySelector("#backButton").addEventListener("click", returnToArcade);
+  document.querySelector("#backButton").addEventListener("click", () => {
+    if (!gameFrame.contentWindow?.ArcadeUX?.confirmExit(returnToArcade)) returnToArcade();
+  });
 
   fullscreenButton.addEventListener("click", async () => {
     if (document.fullscreenElement || document.webkitFullscreenElement) {
@@ -939,6 +951,10 @@
 
   orientationDismiss?.addEventListener("click", dismissOrientationNotice);
   gameFrame.addEventListener("load", finishFrameLoading);
+  window.addEventListener("message", event => {
+    if (event.source === gameFrame.contentWindow && event.origin === location.origin &&
+        event.data?.type === "arcade-cabinet-ready" && event.data.cabinet === currentGame?.id) finishFrameLoading();
+  });
 
   window.addEventListener("hashchange", route);
   window.addEventListener("focus", refreshGameProgress);

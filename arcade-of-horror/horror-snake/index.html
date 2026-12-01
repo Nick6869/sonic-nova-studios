@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Serpent Sin</title>
-  <link rel="stylesheet" href="style.css?v=36" />
+  <link rel="stylesheet" href="style.css?v=38" />
   <link rel="stylesheet" href="../app-assets/leaderboard.css?v=2" />
   <link rel="stylesheet" href="../app-assets/daily-rewards.css" />
-  <link rel="stylesheet" href="../app-assets/arcade-ux.css?v=4" />
+  <link rel="stylesheet" href="../app-assets/arcade-ux.css?v=8" />
 </head>
 <body>
   <main class="game-shell">
@@ -65,6 +65,7 @@
 
     <section class="game-area">
       <canvas id="gameCanvas" width="600" height="600" aria-label="Serpent Sin game board"></canvas>
+      <p id="hazardWarning" class="hazard-warning" role="status"></p>
 
       <div id="overlay" class="overlay" aria-hidden="false">
         <div class="title-art-vignette" aria-hidden="true"></div>
@@ -116,7 +117,8 @@
           </div>
 
           <button id="startBtn" class="main-btn" type="button">Start Run</button>
-          <button id="restartPaused" class="aoh-pause-restart" type="button" hidden>Restart run</button>
+          <button id="restartPaused" class="aoh-pause-restart" type="button" hidden>Retry</button>
+          <button id="gameTitleBtn" class="aoh-pause-restart" type="button" hidden>Game title</button>
         </div>
       </div>
     </section>
@@ -149,8 +151,8 @@
   <script src="../app-assets/leaderboard.js?v=2"></script>
   <script src="../app-assets/daily-rewards.js?v=2"></script>
   <script src="../app-assets/mobile-runtime.js?v=2"></script>
-  <script src="../app-assets/save-data.js?v=2"></script>
-  <script src="../app-assets/arcade-ux.js?v=4"></script>
-  <script src="game.js?v=36"></script>
+  <script src="../app-assets/save-data.js?v=3"></script>
+  <script src="../app-assets/arcade-ux.js?v=8"></script>
+  <script src="game.js?v=41"></script>
 </body>
 </html>

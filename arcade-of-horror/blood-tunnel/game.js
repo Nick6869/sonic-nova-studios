@@ -37,6 +37,10 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     depth: document.querySelector("#depthVal"),
     shield: document.querySelector("#shieldVal"),
     heat: document.querySelector("#heatVal"),
+    heatMeter: document.querySelector("#heatMeter"),
+    touchHeat: document.querySelector("#touch-heat"),
+    touchHeatMeter: document.querySelector("#touchHeatMeter"),
+    descentHint: document.querySelector("#descent-hint"),
     runGoal: document.querySelector("#run-goal"),
     runPact: document.querySelector("#run-pact"),
     runZone: document.querySelector("#run-zone"),
@@ -47,6 +51,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     overTitle: document.querySelector("#over-title"),
     finalScore: document.querySelector("#final-score"),
     finalSummary: document.querySelector("#final-summary"),
+    finalRite: document.querySelector("#final-rite"),
     finalRecap: document.querySelector("#final-recap"),
     playAgain: document.querySelector("#play-again"),
     backTitle: document.querySelector("#back-title"),
@@ -314,6 +319,10 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   let masterGain = null;
   let frameId = 0;
   let mode = "title";
+  const descentMusic = window.ArcadeUX.loopMusic("Assets/descent-loop.wav", {
+    volume: 0.42,
+    playing: () => mode === "playing"
+  });
   let activeTitleInfoTrigger = null;
   let keys = {};
   let courseRandom = Math.random;
@@ -545,8 +554,8 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     }
   }
 
-  function toggleMode() {
-    selectedMode = selectedMode === "daily" ? "classic" : "daily";
+  function selectMode(nextMode) {
+    selectedMode = nextMode;
     try {
       localStorage.setItem(MODE_KEY, selectedMode);
     } catch {}
@@ -695,6 +704,10 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     };
   }
 
+  function introducingDescent() {
+    return !run.dailyMode && run.pact?.id === "steady" && run.time < 600;
+  }
+
   function resetRun() {
     Object.assign(run, defaultRun(), { started: true });
     const daily = dailyChallenge();
@@ -707,7 +720,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     run.pact = run.dailyMode ? daily.pact : selectedPact;
     run.zoneIndex = 0;
     run.zoneName = TUNNEL_ZONES[0].name;
-    run.zoneBanner = 90;
+    run.zoneBanner = introducingDescent() ? 0 : 90;
     Object.assign(player, { x: 300, y: 642, w: 54, h: 70, vx: 0, dash: 0, dashCooldown: 0, fireCooldown: 0, shield: upgradeLevel("clotArmor"), invuln: 80 });
     Object.assign(state, {
       hazards: [],
@@ -739,7 +752,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       zonePulseTimer: 0,
       zonePulseSide: 0,
       zonePulseWarn: 0,
-      spawnTimer: 60,
+      spawnTimer: introducingDescent() ? 110 : 60,
       pickupTimer: 260,
       bossTimer: 620,
       shake: 0
@@ -763,16 +776,19 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   }
 
   function startGame() {
+    window.ArcadeUX.clearResult();
     clearHeldInput();
     mode = "playing";
     ui.title.hidden = true;
     ui.shells.forEach((shell) => { shell.hidden = false; });
     resetRun();
+    descentMusic.restart();
     sound("pickup");
   }
 
   function showTitle() {
     mode = "title";
+    descentMusic.sync();
     ui.title.hidden = false;
     ui.shells.forEach((shell) => { shell.hidden = true; });
     ui.overlay.hidden = true;
@@ -790,25 +806,30 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     if (mode !== "playing") return;
     clearHeldInput();
     mode = "paused";
+    descentMusic.sync();
     ui.pauseMenu.hidden = false;
   }
 
   function resumeGame() {
     if (mode !== "paused") return;
     mode = "playing";
+    descentMusic.sync();
     ui.pauseMenu.hidden = true;
   }
 
   function gameOver(reason = "The tunnel took you.") {
     if (mode === "gameover") return;
     mode = "gameover";
+    descentMusic.sync();
     state.shake = 18;
     sound("hit");
-    const hadRecord = Math.floor(run.score) > progress.bestScore;
+    const previousBest = run.dailyMode ? dailyBest[run.dailyKey] || 0 : progress.bestScore;
+    const hadRecord = Math.floor(run.score) > previousBest;
     commitRun();
     ui.overTitle.textContent = hadRecord ? "NEW RECORD" : run.riteComplete ? "RITE COMPLETE" : "GAME OVER";
     ui.finalScore.textContent = fmt(run.score);
-    ui.finalSummary.textContent = `${reason} ${run.rite?.name || "Rite"}: ${run.riteComplete ? "complete" : "missed"} | ${currentPact().name}`;
+    ui.finalSummary.textContent = reason;
+    ui.finalRite.textContent = `${run.riteComplete ? "Rite complete" : "Rite missed"} · ${run.rite?.name || "Descent"} · ${currentPact().name}`;
     ui.finalRecap.innerHTML = [
       recapStat("Depth", `${fmt(run.depth)}m`),
       recapStat("Zone", run.zoneName),
@@ -818,6 +839,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       recapStat("Shots", fmt(run.shotsFired)),
       recapStat("Best Combo", `${run.bestCombo.toFixed(1)}x`)
     ].join("");
+    window.ArcadeUX.result({ reason, value: run.score, best: previousBest });
     ui.overlay.hidden = false;
     updateHud();
   }
@@ -875,8 +897,20 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     ui.best.textContent = fmt(Math.max(progress.bestScore, run.score));
     ui.depth.textContent = `${fmt(run.depth)}m`;
     ui.shield.textContent = String(player.shield);
-    ui.heat.textContent = state.overheated > 0 ? "HOT" : `${Math.round(state.heat)}%`;
-    ui.heat.classList.toggle("is-hot", state.heat > 72 || state.overheated > 0);
+    const heat = Math.round(state.heat);
+    const locked = state.overheated > 0;
+    for (const [meter, label] of [[ui.heatMeter, ui.heat], [ui.touchHeatMeter, ui.touchHeat]]) {
+      meter.value = heat;
+      label.textContent = locked ? "Cooling" : `${heat}%`;
+      label.classList.toggle("is-hot", heat >= 78 || locked);
+    }
+    ui.touchFire.classList.toggle("is-overheated", locked);
+    const hint = introducingDescent() && mode === "playing"
+      ? run.time < 315 ? (document.body.classList.contains("aoh-touch") ? "Hold Fire. Release to cool." : "Hold J to fire. Release to cool.")
+        : (document.body.classList.contains("aoh-touch") ? "Dash past debris." : "Press Space to dash past debris.")
+      : "";
+    if (ui.descentHint.textContent !== hint) ui.descentHint.textContent = hint;
+    if (ui.descentHint.hidden === Boolean(hint)) ui.descentHint.hidden = !hint;
     ui.runGoal.textContent = run.rite ? `${run.riteComplete ? "Done" : run.rite.name}` : "--";
     ui.runPact.textContent = run.dailyMode ? `Daily ${currentPact().short}` : currentPact().short;
     ui.runZone.textContent = currentZone().short;
@@ -915,7 +949,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       item.className = `trophy-item${unlocked ? " unlocked" : ""}`;
       item.innerHTML = `<strong>${trophy.name}</strong><small>${trophy.desc}</small>`;
       const match = /^(score|depth|runs)_(\d+)$/.exec(trophy.id);
-      window.ArcadeUX.trophy(item, unlocked, match ? { metric: match[1], current: metrics[match[1]], target: Number(match[2]), scope: match[1] === "runs" ? "Total runs" : "Best attempt" } : null);
+      window.ArcadeUX.trophy(item, unlocked, match ? { metric: match[1], current: metrics[match[1]], target: Number(match[2]), scope: match[1] === "runs" ? "Total runs" : "Best attempt" } : null, trophy);
       ui.trophyList.append(item);
     }
   }
@@ -1112,7 +1146,8 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       state.overheated = 130;
       run.overheats += 1;
       run.combo = Math.max(1, run.combo - 0.85);
-      showToast("Weapon overheated.");
+      showToast("Overheated. Wait for the weapon to cool.");
+      updateHud();
       sound("hit");
       return;
     }
@@ -1212,9 +1247,14 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   function updateHazards() {
     state.spawnTimer -= 1;
     if (state.spawnTimer <= 0) {
-      spawnHazardPattern();
-      const eventPressure = state.event === "tide" ? 8 : state.event === "surge" ? 14 : state.event === "clot" ? 10 : 0;
-      state.spawnTimer = Math.max(14, 88 - run.speed * 6 - eventPressure - currentPact().spawn - currentZone().spawn + courseRandom() * 34);
+      if (introducingDescent()) {
+        spawnHazard();
+        state.spawnTimer = 115;
+      } else {
+        spawnHazardPattern();
+        const eventPressure = state.event === "tide" ? 8 : state.event === "surge" ? 14 : state.event === "clot" ? 10 : 0;
+        state.spawnTimer = Math.max(14, 88 - run.speed * 6 - eventPressure - currentPact().spawn - currentZone().spawn + courseRandom() * 34);
+      }
     }
 
     const px = player.x;
@@ -1392,7 +1432,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   function updateHeatWarnings() {
     const level = state.overheated > 0 ? 4 : state.heat >= 92 ? 3 : state.heat >= 78 ? 2 : state.heat >= 62 ? 1 : 0;
     if (level > state.heatWarnLevel) {
-      const messages = ["", "Heat rising.", "Heat critical.", "OVERHEAT IMMINENT.", "Weapon overheated."];
+      const messages = ["", "Heat rising.", "Heat critical.", "Release Fire to cool down.", "Overheated. Wait for the weapon to cool."];
       showToast(messages[level]);
       state.heatPulse = 28 + level * 10;
       sound(level >= 3 ? "heatCritical" : "heatWarn");
@@ -1879,20 +1919,9 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     ctx.font = "700 15px system-ui, sans-serif";
     ctx.textAlign = "left";
     ctx.fillText(`x${run.combo.toFixed(1)}`, 16, 28);
-    ctx.fillStyle = "rgba(0,0,0,0.52)";
-    ctx.fillRect(14, 102, 104, 8);
-    ctx.fillStyle = state.heat >= 92 ? "#fff0a0" : state.heat >= 78 ? "#ff7b47" : "#ff4d4d";
-    ctx.fillRect(14, 102, Math.min(104, state.heat * 1.04), 8);
-    ctx.strokeStyle = "rgba(255,255,255,0.25)";
-    ctx.strokeRect(14, 102, 104, 8);
-    if (state.heatWarnLevel >= 2) {
-      ctx.fillStyle = state.heatWarnLevel >= 3 ? "#fff0a0" : "#ffb38b";
-      ctx.font = "900 14px system-ui, sans-serif";
-      ctx.fillText(state.heatWarnLevel >= 3 ? "HEAT CRITICAL" : "HEAT WARNING", 16, 126);
-    }
     ctx.fillStyle = run.dailyMode ? "rgba(255,209,102,0.88)" : "rgba(255,255,255,0.62)";
     ctx.fillText(run.dailyMode ? "Daily Challenge" : currentZone().name, 16, 50);
-    if (run.rite) {
+    if (run.rite && !introducingDescent()) {
       ctx.fillStyle = run.riteComplete ? "rgba(255,209,102,0.92)" : "rgba(255,255,255,0.64)";
       ctx.fillText(run.riteComplete ? "Rite complete" : run.rite.desc, 16, 72);
     }
@@ -2038,7 +2067,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   ui.resume.addEventListener("click", resumeGame);
   ui.pauseRestart.addEventListener("click", startGame);
   ui.pauseMainMenu.addEventListener("click", showTitle);
-  ui.modeToggle.addEventListener("click", toggleMode);
+  ui.modeToggle.addEventListener("click", () => selectMode(selectedMode === "daily" ? "classic" : "daily"));
   ui.sound.addEventListener("click", () => setSound(!soundOn));
   ui.pauseSound.addEventListener("click", () => setSound(!soundOn));
   ui.controlsToggle.addEventListener("click", () => toggleTitleInfoCard(ui.controlsCard, ui.controlsToggle));
@@ -2105,6 +2134,14 @@ window.ArcadeUX.registerGame({
   active: () => ["playing","paused"].includes(mode),
   paused: () => mode === "paused",
   pause: value => value ? pauseGame() : resumeGame(),
-  label: currentModeLabel
+  label: currentModeLabel,
+  modes: {
+    current: () => selectedMode,
+    select: selectMode,
+    options: [
+      ["classic", "Classic", "Start a fresh descent and choose your own pact."],
+      ["daily", "Daily", "Try today's shared descent, with a set rite and pact."]
+    ]
+  }
 });
 })();

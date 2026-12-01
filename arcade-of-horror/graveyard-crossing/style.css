@@ -2,6 +2,10 @@
   box-sizing: border-box;
 }
 
+html {
+  overflow: hidden;
+}
+
 button {
   touch-action: manipulation;
 }
@@ -345,13 +349,6 @@ strong {
   user-select: none;
 }
 
-.mobile-actions {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-}
-
 .action-btn,
 .control-btn {
   border: 1px solid rgba(242, 207, 138, 0.45);
@@ -402,12 +399,6 @@ strong {
   border-radius: 8px;
   font-size: 1.35rem;
   font-weight: 700;
-}
-
-.center-pad {
-  color: #f2cf8a;
-  font-size: 0.82rem;
-  text-transform: uppercase;
 }
 
 .action-btn:active,
@@ -535,10 +526,6 @@ strong {
     font-size: 0.68rem;
   }
 
-  .mobile-actions {
-    gap: 7px;
-  }
-
   .action-btn {
     min-width: 78px;
     min-height: 42px;
@@ -571,10 +558,6 @@ strong {
     width: 62px;
     height: 50px;
     font-size: 1.2rem;
-  }
-
-  .center-pad {
-    font-size: 0.72rem;
   }
 
   .controls p {
@@ -653,20 +636,7 @@ strong {
   }
 
   .utility-actions,
-  .mobile-actions {
-    position: sticky;
-    top: max(8px, env(safe-area-inset-top));
-    z-index: 4;
-    width: min(100%, 560px);
-    padding: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 12px;
-    background: rgba(8, 6, 10, 0.88);
-    backdrop-filter: blur(8px);
-  }
-
-  .utility-actions .action-btn,
-  .mobile-actions .action-btn {
+  .utility-actions .action-btn {
     flex: 1 1 0;
     min-width: 0;
   }
@@ -747,13 +717,6 @@ strong {
 html.is-mobile-runtime body {
   min-height: var(--app-height, 100dvh);
   overscroll-behavior: none;
-}
-
-/* The briefing is a deliberate pre-run modal; keep background controls inert. */
-body[data-game-mode="briefing"] .utility-actions,
-body[data-game-mode="briefing"] .touch-controls {
-  visibility: hidden;
-  pointer-events: none;
 }
 
 @media (pointer: coarse), (max-width: 760px), (max-height: 760px) {
@@ -871,12 +834,24 @@ body[data-game-mode="briefing"] .touch-controls {
   }
 }
 
-#beginNight:not([hidden]) {
-  position: fixed;
-  z-index: 4;
-  top: calc(var(--aoh-canvas-top) + var(--aoh-canvas-height) * 0.71);
-  left: calc(var(--aoh-canvas-left) + var(--aoh-canvas-width) / 2);
-  min-width: 118px;
-  min-height: 44px;
-  transform: translate(-50%, -50%);
+.crossing-objective {
+  flex: 1 1 100%;
+  margin: 0;
+  color: #fff0d3;
+  font: 600 14px/1.4 system-ui, sans-serif;
+  text-align: center;
+}
+
+body:has(#quickMenu:not([hidden])) .utility-actions {
+  display: none;
+}
+
+.crossing-night-rules {
+  margin: 12px 0;
+}
+
+.crossing-night-rules summary {
+  cursor: pointer;
+  padding: 7px 0;
+  color: #ffd69b;
 }

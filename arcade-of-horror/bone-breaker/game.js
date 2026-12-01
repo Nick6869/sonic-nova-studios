@@ -38,7 +38,8 @@ const overlayCopyEl = document.getElementById("overlay-copy");
 const runStatsEl = document.getElementById("run-stats");
 const upgradeSelectEl = document.getElementById("upgrade-select");
 const playAgainBtn = document.getElementById("play-again");
-const quickRetryBtn = document.getElementById("quick-retry");
+const gameTitleBtn = document.getElementById("game-title");
+const pauseMenu = document.getElementById("pauseMenu");
 const continueEndlessBtn = document.getElementById("continue-endless");
 const vowDescriptionEl = document.getElementById("vow-description");
 const vowButtons = document.querySelectorAll(".vow-option");
@@ -101,6 +102,14 @@ const PADDLE_Y = 600;
 const PADDLE_H = 16;
 const SAVE_KEY = "boneBreakerRecordsV2";
 const AUTO_LAUNCH_KEY = "boneBreakerAutoLaunch";
+const BUTTON_CONTROLS_KEY = "boneBreakerButtonControls";
+const buttonControls = document.getElementById("bone-button-controls");
+const controlMode = document.getElementById("bone-control-mode");
+const launchButton = document.getElementById("bone-launch");
+const launchPrompt = document.getElementById("bone-launch-prompt");
+const heldPaddleButtons = new Map();
+let useButtonControls = false;
+try { useButtonControls = localStorage.getItem(BUTTON_CONTROLS_KEY) === "1"; } catch {}
 const TROPHY_KEY = "boneBreakerTrophiesV1";
 
 let keys = {};
@@ -128,6 +137,7 @@ let launchPreviewUnlocked = false;
 
 // Pointer paddle control
 let pointerX = -1;
+let directTouch = null;
 let paddleVX = 0;
 let combo = 0;
 let comboTimer = 0;
@@ -206,6 +216,25 @@ function updateAutoLaunchButton() {
   autoLaunchBtn.setAttribute("aria-pressed", String(autoLaunchEnabled));
 }
 
+function updateControlMode() {
+  if (buttonControls.hidden === useButtonControls) buttonControls.hidden = !useButtonControls;
+  controlMode.textContent = useButtonControls ? "Controls: Buttons" : "Controls: Direct";
+  controlMode.setAttribute("aria-pressed", String(useButtonControls));
+  updateLaunchControls();
+}
+
+function updateLaunchControls() {
+  const waiting = !isTitleScreen && !isGameOver && gamePhase === "playing" && anyBallUnlaunched();
+  launchButton.disabled = !waiting || isPaused;
+  if (launchPrompt.hidden === waiting) launchPrompt.hidden = !waiting;
+  if (!waiting) return;
+  const move = useButtonControls ? "Use Left and Right to aim. Press Launch."
+    : document.body.classList.contains("aoh-touch") ? "Drag to aim. Tap to launch."
+    : "Aim with your mouse or arrow keys. Click or press Space to launch.";
+  const text = (bb_level === 1 ? "Clear the board. " : "") + (autoLaunchEnabled ? "Move to aim. The ball launches automatically." : move);
+  if (launchPrompt.textContent !== text) launchPrompt.textContent = text;
+}
+
 function setAutoLaunch(enabled) {
   autoLaunchEnabled = Boolean(enabled);
   autoLaunchTimer = 0;
@@ -215,6 +244,7 @@ function setAutoLaunch(enabled) {
     // Storage can be blocked in local/private contexts; the toggle still works for this session.
   }
   updateAutoLaunchButton();
+  updateLaunchControls();
 }
 
 function resetRunStats() {
@@ -332,7 +362,7 @@ function renderTrophies() {
     name.textContent = trophy.name;
     desc.textContent = trophy.desc;
     row.append(name, desc);
-    window.ArcadeUX.trophy(row, unlocked, trophy.progress?.());
+    window.ArcadeUX.trophy(row, unlocked, trophy.progress?.(), trophy);
     return row;
   }));
 }
@@ -873,7 +903,7 @@ function updateUI() {
   bountyChipEl.classList.toggle("bounty-complete", Boolean(waveBounty && waveBounty.complete));
   ritualEl.textContent = ritualCharge >= 100 ? "READY" : `${Math.floor(ritualCharge)}%`;
   const ritualButton = document.getElementById("soulfire");
-  ritualButton.textContent = ritualCharge >= 100 ? "Fire Soulfire" : `Soulfire ${Math.floor(ritualCharge)}%`;
+  ritualButton.textContent = ritualCharge >= 100 ? "Soulfire ready" : `Soulfire ${Math.floor(ritualCharge)}%`;
   ritualButton.disabled = ritualCharge < 100 || isPaused || isTitleScreen || isGameOver;
   ritualFillEl.style.width = `${ritualCharge}%`;
   if (ritualFillEl.parentElement) {
@@ -885,6 +915,7 @@ function updateUI() {
     );
   }
   ritualChipEl.classList.toggle("ritual-ready", ritualCharge >= 100);
+  updateLaunchControls();
 
   if (powerEl) {
     const active = [];
@@ -1057,6 +1088,7 @@ function describeRelicImpact(relic) {
 }
 
 function showOverlay(title, copy = "The crypt seals shut... unless you break it open again.") {
+  const previousBest = Number(record.bestScore) || 0;
   commitCareerStats();
   overTitle.textContent = title;
   finalScoreEl.textContent = String(score);
@@ -1065,9 +1097,9 @@ function showOverlay(title, copy = "The crypt seals shut... unless you break it 
   runStatsEl.classList.remove("hidden");
   upgradeSelectEl.classList.add("hidden");
   continueEndlessBtn.classList.add("hidden");
-  quickRetryBtn.classList.remove("hidden");
+  gameTitleBtn.hidden = false;
   playAgainBtn.classList.remove("hidden");
-  playAgainBtn.textContent = "Play Again";
+  playAgainBtn.textContent = "Retry";
   renderRunStats();
   overlay.classList.remove("hidden");
   overlay.setAttribute("aria-hidden", "false");
@@ -1076,22 +1108,29 @@ function showOverlay(title, copy = "The crypt seals shut... unless you break it 
   saveRecord(title === "CRYPT CONQUERED");
   submitNationalScore(score);
   updateUI();
+  window.ArcadeUX.result({ reason: copy, value: score, best: previousBest });
 }
 
 function hideOverlay() {
+  window.ArcadeUX.clearResult();
   overlay.classList.add("hidden");
   overlay.setAttribute("aria-hidden", "true");
-  quickRetryBtn.classList.add("hidden");
+  gameTitleBtn.hidden = true;
 }
 
 function setPaused(paused) {
   if (paused && (isGameOver || gamePhase !== "playing")) return;
   isPaused = paused;
   keys = {};
+  heldPaddleButtons.clear();
+  directTouch = null;
+  pointerX = -1;
   pauseBtn.textContent = isPaused ? "Resume" : "Pause";
   pauseBtn.setAttribute("aria-pressed", String(isPaused));
+  pauseMenu.hidden = !isPaused || isTitleScreen;
   last = performance.now();
   document.getElementById("soulfire").disabled = ritualCharge < 100 || isPaused || isTitleScreen || isGameOver;
+  updateLaunchControls();
 }
 
 function getDesiredPaddleWidth() {
@@ -1306,6 +1345,7 @@ function launchBalls() {
 
   if (launched) {
     launchPreviewUnlocked = false;
+    updateLaunchControls();
     playSound("bounce");
   }
 }
@@ -1462,6 +1502,7 @@ function chooseRelics() {
 }
 
 function showRelicChoice() {
+  window.ArcadeUX.clearResult();
   gamePhase = "upgrade";
   isGameOver = true;
   const perfect = waveLivesLost === 0;
@@ -1475,7 +1516,7 @@ function showRelicChoice() {
   overlayCopyEl.textContent = `${getWaveTheme().name} broken. Clear bonus +${clearBonus}${perfect ? " (untouched)" : ""}. Choose a relic.`;
   runStatsEl.classList.add("hidden");
   playAgainBtn.classList.add("hidden");
-  quickRetryBtn.classList.add("hidden");
+  gameTitleBtn.hidden = true;
   continueEndlessBtn.classList.add("hidden");
   upgradeSelectEl.replaceChildren();
   upgradeSelectEl.classList.remove("hidden");
@@ -1749,16 +1790,17 @@ function updateBreaker(dt) {
   updateBossPressure(dt);
 
   const previousCenter = bb_paddle.x + bb_paddle.w / 2;
-  const leftPressed = keys["ArrowLeft"] || keys["a"] || keys["A"];
-  const rightPressed = keys["ArrowRight"] || keys["d"] || keys["D"];
+  const heldDirections = Array.from(heldPaddleButtons.values());
+  const leftPressed = keys["ArrowLeft"] || keys["a"] || keys["A"] || heldDirections.includes(-1);
+  const rightPressed = keys["ArrowRight"] || keys["d"] || keys["D"] || heldDirections.includes(1);
   const inputAxis = (rightPressed ? 1 : 0) - (leftPressed ? 1 : 0);
 
-  if (pointerX >= 0) {
+  if (inputAxis !== 0) {
+    bb_paddle.x += inputAxis * 9.2 * step;
+  } else if (!leftPressed && !rightPressed && pointerX >= 0 && !useButtonControls) {
     const targetX = clamp(pointerX - bb_paddle.w / 2, 0, canvas.width - bb_paddle.w);
     const maxPointerMove = 18 * step;
     bb_paddle.x += clamp(targetX - bb_paddle.x, -maxPointerMove, maxPointerMove);
-  } else if (inputAxis !== 0) {
-    bb_paddle.x += inputAxis * 9.2 * step;
   }
 
   bb_paddle.x = clamp(bb_paddle.x, 0, canvas.width - bb_paddle.w);
@@ -1940,7 +1982,7 @@ function updateBreaker(dt) {
     shakeTimer = 350;
 
     if (lives <= 0) {
-      showOverlay("GAME OVER", `${getWaveTheme().name} claimed your last bone. The hunt remembers your record.`);
+      showOverlay("GAME OVER", `The ball slipped past your paddle on level ${bb_level}. Retry the same vow.`);
       return;
     }
 
@@ -2438,21 +2480,7 @@ function drawBreaker() {
   ctx.fillStyle = ritualCharge >= 100 ? "#ffd27e" : "#d9233f";
   ctx.fillRect(canvas.width - 142, 39, 124 * ritualCharge / 100, 8);
 
-  if (anyBallUnlaunched() && !isGameOver && waveBannerTimer <= 0) {
-    const launchPrompt = launchPreviewUnlocked
-      ? ["TRAJECTORY PREVIEW READY", "AIM, THEN LAUNCH"]
-      : ["AIM WITH THE PADDLE", "SPACE / CLICK / TAP TO LAUNCH"];
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "25px VT323";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "alphabetic";
-    ctx.shadowColor = "#d9233f";
-    ctx.shadowBlur = 14;
-    ctx.fillText(launchPrompt[0], canvas.width / 2, 394);
-    ctx.fillText(launchPrompt[1], canvas.width / 2, 420);
-  }
-
-  if (waveBannerTimer > 0 && !isGameOver) {
+  if (waveBannerTimer > 0 && !isGameOver && bb_level > 1) {
     const alpha = Math.min(1, waveBannerTimer / 350, (2000 - waveBannerTimer) / 300);
     ctx.globalAlpha = Math.max(0, alpha);
     ctx.fillStyle = "#070407cc";
@@ -2467,7 +2495,7 @@ function drawBreaker() {
     ctx.fillText(theme.name.toUpperCase(), canvas.width / 2, 313);
     ctx.fillStyle = "#f0c36a";
     ctx.font = "21px VT323";
-    ctx.fillText(theme.pattern.startsWith("boss") ? "BOSS WAVE - SHATTER THE ALTARS" : "PRESS SPACE / TAP TO LAUNCH", canvas.width / 2, 339);
+    ctx.fillText(theme.pattern.startsWith("boss") ? "BOSS WAVE - SHATTER THE ALTARS" : "CLEAR THE BOARD", canvas.width / 2, 339);
     ctx.fillStyle = "#ffd27e";
     ctx.font = "20px VT323";
     const bountyGoal = waveBounty.onClear ? waveBounty.label : `${waveBounty.label} ${waveBounty.target}`;
@@ -2521,7 +2549,7 @@ window.addEventListener("keydown", (e) => {
 
   if (isTitleScreen && !interactiveTarget && (e.key === "Enter" || e.key === " ")) {
     e.preventDefault();
-    startFromTitle();
+    retryRun();
     return;
   }
 
@@ -2532,6 +2560,10 @@ window.addEventListener("keydown", (e) => {
   }
 
   if (isPaused) return;
+  if (["ArrowLeft", "ArrowRight", "a", "A", "d", "D"].includes(e.key)) {
+    pointerX = -1;
+    if (!interactiveTarget) e.preventDefault();
+  }
   keys[e.key] = true;
 
   if (e.key === " " || e.code === "Space") {
@@ -2561,56 +2593,106 @@ function updatePointerFromEvent(e) {
 }
 
 canvas.addEventListener("pointerdown", (e) => {
-  if (isTitleScreen) return;
-  if (isPaused) return;
+  if (isTitleScreen || isPaused || useButtonControls) return;
+  if (e.button !== 0 || directTouch) return;
   initAudio();
   canvas.setPointerCapture?.(e.pointerId);
   updatePointerFromEvent(e);
-  launchBalls();
+  if (e.pointerType === "touch") {
+    directTouch = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+  } else {
+    launchBalls();
+  }
   e.preventDefault();
 });
 
 canvas.addEventListener("pointermove", (e) => {
+  if (useButtonControls || isPaused || (e.pointerType === "touch" && directTouch?.id !== e.pointerId)) return;
+  if (directTouch && Math.hypot(e.clientX - directTouch.x, e.clientY - directTouch.y) > 9) directTouch.moved = true;
   updatePointerFromEvent(e);
   e.preventDefault();
 });
 
+controlMode.addEventListener("click", () => {
+  useButtonControls = !useButtonControls;
+  pointerX = -1;
+  directTouch = null;
+  heldPaddleButtons.clear();
+  try { localStorage.setItem(BUTTON_CONTROLS_KEY, useButtonControls ? "1" : "0"); } catch {}
+  updateControlMode();
+});
+
+for (const [buttonId, direction] of [["bone-left", -1], ["bone-right", 1]]) {
+  const moveButton = document.getElementById(buttonId);
+  const movePaddle = () => {
+    bb_paddle.x = clamp(bb_paddle.x + direction * 24, 0, canvas.width - bb_paddle.w);
+  };
+  moveButton.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || isPaused || isGameOver) return;
+    heldPaddleButtons.set(event.pointerId, direction);
+    moveButton.setPointerCapture?.(event.pointerId);
+    movePaddle();
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    moveButton.addEventListener(type, event => heldPaddleButtons.delete(event.pointerId));
+  }
+  moveButton.addEventListener("click", event => {
+    if (event.detail === 0 && !isPaused && !isGameOver) movePaddle();
+  });
+}
+
+launchButton.addEventListener("click", () => {
+  initAudio();
+  launchBalls();
+});
+
 canvas.addEventListener("pointerup", (e) => {
+  if (directTouch?.id === e.pointerId) {
+    if (!directTouch.moved && !isPaused && !useButtonControls) {
+      updatePointerFromEvent(e);
+      launchBalls();
+    }
+    directTouch = null;
+  }
   canvas.releasePointerCapture?.(e.pointerId);
   if (e.pointerType !== "touch") pointerX = -1;
 });
 
-canvas.addEventListener("pointercancel", () => {
-  pointerX = -1;
-});
+for (const type of ["pointercancel", "lostpointercapture"]) {
+  canvas.addEventListener(type, event => {
+    if (directTouch?.id !== event.pointerId) return;
+    directTouch = null;
+    pointerX = -1;
+  });
+}
 
 canvas.addEventListener("pointerleave", (e) => {
   if (e.pointerType !== "touch") pointerX = -1;
 });
 
-restartBtn.addEventListener("click", () => {
+function retryRun() {
   initAudio();
   isTitleScreen = false;
   titleScreen.hidden = true;
   titleScreen.setAttribute("aria-hidden", "true");
   initBreaker(false);
-});
+}
 
-playAgainBtn.addEventListener("click", () => {
-  initAudio();
-  isTitleScreen = false;
-  titleScreen.hidden = true;
-  titleScreen.setAttribute("aria-hidden", "true");
-  initBreaker(false);
-});
+function returnToTitle() {
+  isTitleScreen = true;
+  setPaused(false);
+  hideOverlay();
+  titleScreen.hidden = false;
+  titleScreen.setAttribute("aria-hidden", "false");
+  window.ArcadeUX.focusPlay();
+}
 
-quickRetryBtn.addEventListener("click", () => {
-  initAudio();
-  isTitleScreen = false;
-  titleScreen.hidden = true;
-  titleScreen.setAttribute("aria-hidden", "true");
-  initBreaker(false);
-});
+restartBtn.addEventListener("click", retryRun);
+playAgainBtn.addEventListener("click", retryRun);
+gameTitleBtn.addEventListener("click", returnToTitle);
+document.getElementById("pauseRetry").addEventListener("click", retryRun);
+document.getElementById("pauseTitle").addEventListener("click", returnToTitle);
+document.getElementById("pauseResume").addEventListener("click", () => { setPaused(false); canvas.focus(); });
 
 pauseBtn.addEventListener("click", () => {
   if (isTitleScreen) return;
@@ -2657,24 +2739,16 @@ closeTrophiesBtn.addEventListener("click", () => {
   lastTrophyTrigger?.focus();
 });
 
-vowButtons.forEach(button => {
-  button.addEventListener("click", () => {
-    if (!HUNT_VOWS[button.dataset.vow]) return;
-    currentVow = button.dataset.vow;
-    initAudio();
-    initBreaker(false);
-  });
-});
-
-function startFromTitle() {
+function selectVow(id) {
+  if (!HUNT_VOWS[id]) return;
+  currentVow = id;
   initAudio();
-  isTitleScreen = false;
-  titleScreen.hidden = true;
-  titleScreen.setAttribute("aria-hidden", "true");
   initBreaker(false);
 }
 
-titleStartBtn.addEventListener("click", startFromTitle);
+vowButtons.forEach(button => button.addEventListener("click", () => selectVow(button.dataset.vow)));
+
+titleStartBtn.addEventListener("click", retryRun);
 
 window.addEventListener("blur", () => setPaused(true));
 document.addEventListener("visibilitychange", () => {
@@ -2683,6 +2757,7 @@ document.addEventListener("visibilitychange", () => {
 
 // -------------------- Start --------------------
 updateAutoLaunchButton();
+updateControlMode();
 updateSoundToggle();
 document.getElementById("title-sound-toggle")?.addEventListener("click", toggleSound);
 renderTrophies();
@@ -2691,8 +2766,18 @@ initBreaker(false);
 requestAnimationFrame(loop);
 
 window.ArcadeUX.registerGame({
+  inRun: () => !isTitleScreen && gamePhase === "upgrade",
   active: () => !isTitleScreen && !isGameOver && gamePhase === "playing",
   paused: () => isPaused,
   pause: setPaused,
-  label: () => getCurrentVow().name
+  label: () => getCurrentVow().name,
+  modes: {
+    current: () => currentVow,
+    select: selectVow,
+    options: [
+      ["keeper", "Gravekeeper", "Three lives and balanced rewards across six levels."],
+      ["blood", "Blood Moon", "Two lives, faster ricochets, and bigger bounty rewards."],
+      ["soulbound", "Soulbound", "Start with Soulfire half charged and earn less from bounties."]
+    ]
+  }
 });

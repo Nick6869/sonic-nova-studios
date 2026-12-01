@@ -28,6 +28,8 @@ const startEndlessBtn = document.getElementById('start-endless');
 const soundToggleBtn = document.getElementById('sound-toggle');
 const musicToggleBtn = document.getElementById('music-toggle');
 const autofireToggleBtn = document.getElementById('autofire-toggle');
+const hudAutofireToggleBtn = document.getElementById("hud-autofire-toggle");
+const pickupNoticeEl = document.getElementById("pickup-notice");
 const controlsToggleBtn = document.getElementById('controls-toggle');
 const trophiesToggleBtn = document.getElementById('trophies-toggle');
 const controlsCard = document.getElementById('controls-card');
@@ -132,6 +134,7 @@ const MUSIC_VOLUME = 0.3;
 let keys = {};
 let score = 0;
 let highScore = loadHighScore();
+let previousSortieBest = highScore;
 let lives = 3;
 let isGameOver = false;
 let gameFrame = 0;
@@ -139,6 +142,8 @@ let gameState = "title";
 let soundEnabled = true;
 let musicEnabled = true;
 let autofireEnabled = false;
+const seenPickupEffects = new Set();
+let pickupNoticeTimer;
 
 canvas.width = GAME_WIDTH;
 canvas.height = GAME_HEIGHT;
@@ -716,7 +721,7 @@ function renderTrophies() {
     body.appendChild(desc);
     row.appendChild(icon);
     row.appendChild(body);
-    window.ArcadeUX.trophy(row, unlocked, trophy.progress?.());
+    window.ArcadeUX.trophy(row, unlocked, trophy.progress?.(), trophy);
     trophiesListEl.appendChild(row);
   });
 }
@@ -1384,21 +1389,19 @@ window.ArcadeUX.musicTrack(backgroundMusic, { volume: () => MUSIC_VOLUME, muted:
 
 function updateAudioButtons() {
   const soundText = `Sound: ${soundEnabled ? "On" : "Off"}`;
-  const musicText = `Music: ${musicEnabled ? "On" : "Off"}`;
   const autofireText = `Autofire: ${autofireEnabled ? "On" : "Off"}`;
 
   if (soundToggleBtn) soundToggleBtn.textContent = soundText;
   if (pauseSoundToggleBtn) pauseSoundToggleBtn.textContent = soundText;
-  if (musicToggleBtn) musicToggleBtn.textContent = musicText;
-  if (pauseMusicToggleBtn) pauseMusicToggleBtn.textContent = musicText;
-  if (autofireToggleBtn) autofireToggleBtn.textContent = autofireText;
-  if (pauseAutofireToggleBtn) pauseAutofireToggleBtn.textContent = autofireText;
+  for (const control of [musicToggleBtn, pauseMusicToggleBtn]) {
+    if (control) window.ArcadeUX.musicToggle(control, musicEnabled);
+  }
+  for (const control of [autofireToggleBtn, pauseAutofireToggleBtn, hudAutofireToggleBtn]) {
+    control.textContent = autofireText;
+    control.setAttribute("aria-pressed", String(autofireEnabled));
+  }
   if (soundToggleBtn) soundToggleBtn.setAttribute("aria-pressed", String(soundEnabled));
   if (pauseSoundToggleBtn) pauseSoundToggleBtn.setAttribute("aria-pressed", String(soundEnabled));
-  if (musicToggleBtn) musicToggleBtn.setAttribute("aria-pressed", String(musicEnabled));
-  if (pauseMusicToggleBtn) pauseMusicToggleBtn.setAttribute("aria-pressed", String(musicEnabled));
-  if (autofireToggleBtn) autofireToggleBtn.setAttribute("aria-pressed", String(autofireEnabled));
-  if (pauseAutofireToggleBtn) pauseAutofireToggleBtn.setAttribute("aria-pressed", String(autofireEnabled));
 }
 
 function updateTitleToggleButtons() {
@@ -1624,6 +1627,9 @@ function setPaused(paused) {
   if (gameState !== "playing") return;
 
   v_isPaused = paused;
+  keys = {};
+  isPointerDragging = false;
+  mobileDragFiring = false;
   resetMobileInput();
   updatePauseButton();
   showPauseMenu(paused);
@@ -1662,7 +1668,7 @@ function openOverlay() {
   overlay.style.pointerEvents = "auto";
 }
 
-function showGameOver(win = false) {
+function showGameOver(win = false, reason = "Your ship was destroyed.") {
   if (gameState === "gameover") return;
   isGameOver = true;
   gameState = "gameover";
@@ -1691,6 +1697,11 @@ function showGameOver(win = false) {
 
   closeUpgradeDock();
   openOverlay();
+  window.ArcadeUX.result({
+    reason: win ? "You cleared the campaign." : reason,
+    value: score,
+    best: previousSortieBest
+  });
   updateMobileControlVisibility();
 }
 
@@ -1786,6 +1797,7 @@ let v_endlessMode = false;
 let v_campaignClearAfterDock = false;
 let v_lastBossTypeId = null;
 let v_runStartMode = "campaign";
+let titleMode = "campaign";
 let v_riftThreatLevel = 1;
 let v_riftBackgroundSlot = 0;
 let v_anomaly = null;
@@ -1805,31 +1817,37 @@ const POWER_UP_TYPES = {
   double: {
     label: "D",
     name: "Double Shot",
+    effect: "Fire two shots at once",
     color: "#77ff77"
   },
   rapid: {
     label: "R",
     name: "Rapid Fire",
+    effect: "Fire more often",
     color: "#ffe66d"
   },
   shield: {
     label: "S",
     name: "Shield",
+    effect: "Absorbs hits while active",
     color: "#7df9ff"
   },
   stasis: {
     label: "T",
     name: "Time Snare",
+    effect: "Slows the enemy formation",
     color: "#c48cff"
   },
   bomb: {
     label: "B",
     name: "Void Bomb",
+    effect: "Blasts enemies and clears incoming fire",
     color: "#ff4d7a"
   },
   life: {
     label: "+",
     name: "Extra Life",
+    effect: "Restores one hull point",
     color: "#ffffff"
   }
 };
@@ -2136,7 +2154,7 @@ const UPGRADE_DEFS = [
   {
     id: "cycle",
     name: "Cycle Loader",
-    desc: "Cannons reload 2 frames faster.",
+    desc: "Shortens the wait between shots.",
     maxRank: 3,
     baseCost: 75,
     costStep: 48
@@ -2144,7 +2162,7 @@ const UPGRADE_DEFS = [
   {
     id: "reactor",
     name: "Surge Reactor",
-    desc: "Gain 25% more Void Surge charge.",
+    desc: "Charge Void Surge faster.",
     maxRank: 3,
     baseCost: 72,
     costStep: 46
@@ -2168,7 +2186,7 @@ const UPGRADE_DEFS = [
   {
     id: "hull",
     name: "Hull Bay",
-    desc: "Raise max lives and repair 1 life now.",
+    desc: "Adds one maximum hull point and repairs one now.",
     maxRank: 2,
     baseCost: 108,
     costStep: 78
@@ -2176,7 +2194,7 @@ const UPGRADE_DEFS = [
   {
     id: "thrusters",
     name: "Vector Thrusters",
-    desc: "Increase movement speed by 12%.",
+    desc: "Move sideways faster.",
     maxRank: 3,
     baseCost: 68,
     costStep: 44
@@ -2184,7 +2202,7 @@ const UPGRADE_DEFS = [
   {
     id: "laser",
     name: "Lance Laser",
-    desc: "Focused shots pierce and hit harder.",
+    desc: "Shots pierce enemies and deal more damage.",
     maxRank: 3,
     baseCost: 94,
     costStep: 62
@@ -2287,6 +2305,7 @@ function getProjectedStats(upgrade, rank = v_upgrades[upgrade.id]) {
     spread: v_upgrades.spread,
     drones: v_upgrades.drone,
     shield: getShieldRank() * 150,
+    tractorRange: 96 + v_upgrades.magnet * 34,
     speed: Math.round((1 + v_upgrades.thrusters * 0.12) * 100),
     salvage: Math.round(getSalvageMultiplier() * 100),
     surge: Math.round((1 + v_upgrades.reactor * 0.25) * 100),
@@ -2301,6 +2320,7 @@ function getProjectedStats(upgrade, rank = v_upgrades[upgrade.id]) {
   if (upgrade.id === "drone") projected.drones = nextRank;
   if (upgrade.id === "shield") projected.shield = (nextRank + v_upgrades.bulwark) * 150;
   if (upgrade.id === "bulwark") projected.shield = (v_upgrades.shield + nextRank) * 150;
+  if (upgrade.id === "magnet") projected.tractorRange = 96 + nextRank * 34;
   if (upgrade.id === "thrusters") projected.speed = Math.round((1 + nextRank * 0.12) * 100);
   if (upgrade.id === "salvage") projected.salvage = Math.round((1 + nextRank * 0.18) * 100);
   if (upgrade.id === "reactor") projected.surge = Math.round((1 + nextRank * 0.25) * 100);
@@ -2310,17 +2330,17 @@ function getProjectedStats(upgrade, rank = v_upgrades[upgrade.id]) {
 }
 
 function formatStatDelta(label, current, projected, suffix = "") {
-  const changed = current !== projected;
-  return `${label}: ${current}${suffix} > ${projected}${suffix}${changed ? "" : " (same)"}`;
+  return `${label} ${current}${suffix} → ${projected}${suffix}`;
 }
 
 function getUpgradeComparisonLines(upgrade) {
   const { current, projected } = getProjectedStats(upgrade);
 
-  if (upgrade.id === "cycle") return [formatStatDelta("Reload", current.fireRate, projected.fireRate, "f")];
+  if (upgrade.id === "cycle") return [formatStatDelta("Time between shots", (current.fireRate / 60).toFixed(2), (projected.fireRate / 60).toFixed(2), "s")];
   if (upgrade.id === "spread") return [formatStatDelta("Side shots", current.spread, projected.spread)];
   if (upgrade.id === "drone") return [formatStatDelta("Drones", current.drones, projected.drones)];
-  if (upgrade.id === "shield" || upgrade.id === "bulwark") return [formatStatDelta("Start shield", current.shield, projected.shield, "f")];
+  if (upgrade.id === "shield" || upgrade.id === "bulwark") return [formatStatDelta("Starting shield", current.shield / 60, projected.shield / 60, "s")];
+  if (upgrade.id === "magnet") return [formatStatDelta("Pickup reach", current.tractorRange, projected.tractorRange, " px")];
   if (upgrade.id === "thrusters") return [formatStatDelta("Speed", current.speed, projected.speed, "%")];
   if (upgrade.id === "salvage") return [formatStatDelta("Salvage", current.salvage, projected.salvage, "%")];
   if (upgrade.id === "reactor") return [formatStatDelta("Surge gain", current.surge, projected.surge, "%")];
@@ -2608,20 +2628,20 @@ function renderUpgradeDock() {
     : v_endlessMode
       ? `Next: Rift Encounter ${v_pendingNextLevel}`
       : `Next: Level ${v_pendingNextLevel}`;
-  dockSummaryEl.textContent = `Salvage: ${v_salvage}  |  ${destination}${streak}  |  Bonus raid ready`;
+  dockSummaryEl.textContent = `${v_salvage} salvage · Hull ${lives}/${v_maxLives} · ${destination}${streak}`;
   upgradeOffersEl.innerHTML = "";
 
   if (dockRepairBtn) {
     dockRepairBtn.textContent = lives >= v_maxLives
       ? "Hull Fully Repaired"
-      : `Repair Hull +1 - ${DOCK_REPAIR_COST}`;
+      : `Repair 1 hull · ${DOCK_REPAIR_COST} salvage`;
     dockRepairBtn.disabled = lives >= v_maxLives || v_salvage < DOCK_REPAIR_COST;
     dockRepairBtn.setAttribute("aria-disabled", String(dockRepairBtn.disabled));
   }
 
   if (dockRerollBtn) {
     const rerollCost = getDockRerollCost();
-    dockRerollBtn.textContent = `Refresh Offers - ${rerollCost}`;
+    dockRerollBtn.textContent = `Refresh offers · ${rerollCost} salvage`;
     dockRerollBtn.disabled =
       !UPGRADE_DEFS.some(upgrade => v_upgrades[upgrade.id] < upgrade.maxRank) ||
       v_salvage < rerollCost;
@@ -2649,7 +2669,7 @@ function renderUpgradeDock() {
 
     const rankEl = document.createElement("div");
     rankEl.className = "upgrade-rank";
-    rankEl.textContent = `Rank ${rank}/${upgrade.maxRank}`;
+    rankEl.textContent = `Rank ${rank} → ${rank + 1} of ${upgrade.maxRank}`;
 
     const desc = document.createElement("div");
     desc.className = "upgrade-desc";
@@ -2665,7 +2685,8 @@ function renderUpgradeDock() {
 
     const buy = document.createElement("button");
     buy.type = "button";
-    buy.textContent = maxed ? "MAXED" : `Buy - ${cost}`;
+    buy.textContent = maxed ? "Maxed" : `Buy · ${cost} salvage`;
+    if (!maxed) buy.setAttribute("aria-label", `Buy ${upgrade.name} for ${cost} salvage`);
     buy.disabled = maxed || v_salvage < cost;
     buy.setAttribute("aria-disabled", String(buy.disabled));
     buy.addEventListener("click", () => purchaseUpgrade(upgrade.id));
@@ -2856,6 +2877,10 @@ function enterEndlessRift() {
 }
 
 function initInvaders(startMode = v_runStartMode) {
+  window.ArcadeUX.clearResult();
+  previousSortieBest = highScore;
+  seenPickupEffects.clear();
+  clearPickupNotice();
   v_runStartMode = startMode === "endless" ? "endless" : "campaign";
 
   isGameOver = false;
@@ -3483,9 +3508,24 @@ function extendPowerUpTimer(current, amount, max) {
   return Math.min(max, current + amount);
 }
 
+function clearPickupNotice() {
+  clearTimeout(pickupNoticeTimer);
+  pickupNoticeEl.textContent = "";
+}
+
 function collectPowerUp(powerUp) {
   const data = POWER_UP_TYPES[powerUp.type];
   const repairConverted = powerUp.type === "life" && lives >= v_maxLives;
+  const effectId = repairConverted ? "scrap" : powerUp.type;
+
+  if (!seenPickupEffects.has(effectId)) {
+    seenPickupEffects.add(effectId);
+    clearPickupNotice();
+    pickupNoticeEl.textContent = repairConverted
+      ? "Repair Scrap · Full hull, +20 salvage"
+      : `${data.name} · ${data.effect}`;
+    pickupNoticeTimer = setTimeout(clearPickupNotice, 3000);
+  }
 
   runStats.powerUpsCollected++;
   checkTrophies();
@@ -4268,7 +4308,7 @@ function registerPlayerHit() {
   v_surge = Math.max(0, v_surge - 18);
 }
 
-function handlePlayerHit() {
+function handlePlayerHit(reason) {
   registerPlayerHit();
 
   if (window.ArcadeDeveloperMode?.preventDeath?.(NATIONAL_GAME_ID, "player hit")) {
@@ -4322,7 +4362,7 @@ function handlePlayerHit() {
   v_dangerGraceTimer = Math.max(v_dangerGraceTimer, PLAYER_HIT_GRACE_FRAMES);
 
   if (lives <= 0) {
-    showGameOver(false);
+    showGameOver(false, reason);
   }
 }
 
@@ -4349,7 +4389,7 @@ function updateEnemyBullets() {
       Math.abs(b.y - v_player.y) < hitBox
     ) {
       v_enemyBullets.splice(i, 1);
-      handlePlayerHit();
+      handlePlayerHit("Enemy fire destroyed your ship.");
       break;
     }
 
@@ -4601,7 +4641,7 @@ function checkEnemyAdvance() {
     const e = v_enemies[i];
 
     if (e.y > 550) {
-      handlePlayerHit();
+      handlePlayerHit("The enemy formation broke through.");
 
       if (!isGameOver) {
         v_enemies.forEach(en => {
@@ -6207,8 +6247,7 @@ window.addEventListener("keydown", (e) => {
 
   if (gameState === "title" && (e.key === "Enter" || e.key === " ")) {
     if (e.repeat) return;
-    initAudio();
-    initInvaders("campaign");
+    startSelectedMode();
     return;
   }
 
@@ -6274,6 +6313,7 @@ pauseMusicToggleBtn.addEventListener("click", () => {
 pauseAutofireToggleBtn.addEventListener("click", () => {
   toggleAutofireEnabled();
 });
+hudAutofireToggleBtn.addEventListener("click", toggleAutofireEnabled);
 
 pauseRestartBtn.addEventListener("click", () => {
   initAudio();
@@ -6318,10 +6358,12 @@ dockRerollBtn.addEventListener("click", () => {
   rerollDockOffers();
 });
 
-startGameBtn.addEventListener("click", () => {
+function startSelectedMode() {
   initAudio();
-  initInvaders("campaign");
-});
+  initInvaders(titleMode);
+}
+
+startGameBtn.addEventListener("click", startSelectedMode);
 
 startEndlessBtn.addEventListener("click", () => {
   initAudio();
@@ -6382,13 +6424,23 @@ showTitleScreen();
 tick();
 
 window.ArcadeUX.onPreferences(() => {
+  updateAudioButtons();
   if (window.ArcadeUX.musicAllowed()) startMusic();
   else stopMusic();
 });
 
 window.ArcadeUX.registerGame({
+  inRun: () => gameState === "dock",
   active: () => gameState === "playing",
   paused: () => v_isPaused,
   pause: setPaused,
-  label: () => "Campaign"
+  label: () => titleMode === "endless" ? "Endless Rift" : "Campaign",
+  modes: {
+    current: () => titleMode,
+    select: mode => { titleMode = mode; },
+    options: [
+      ["campaign", "Campaign", "Clear sectors, fight bosses, and upgrade at salvage docks."],
+      ["endless", "Endless Rift", "Survive escalating Rift encounters and see how far you can go."]
+    ]
+  }
 });

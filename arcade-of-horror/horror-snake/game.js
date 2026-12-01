@@ -11,6 +11,7 @@ const stageNameEl = document.getElementById("stageName");
 const streakEl = document.getElementById("streak");
 const omenNameEl = document.getElementById("omenName");
 const dreadEl = document.getElementById("dread");
+const hazardWarningEl = document.getElementById("hazardWarning");
 const ritualNameEl = document.getElementById("ritualName");
 const ritualGoalEl = document.getElementById("ritualGoal");
 const omenRuleEl = document.getElementById("omenRule");
@@ -428,7 +429,7 @@ const RUN_OMENS = [
 const DIFFICULTIES = {
   classic: {
     label: "Classic",
-    description: "OG Snake: no rituals, hazards, relics, or bonus scoring. Pure grid survival.",
+    description: "Eat brains, grow longer, and avoid walls and your own body.",
     speedOffset: 0,
     obstacleScale: 0,
     obstacleBonus: 0,
@@ -533,6 +534,7 @@ let exitGate;
 let obstacles;
 let score;
 let highScore;
+let previousSnakeBest = 0;
 let streak;
 let dread;
 let comboExpiresAt;
@@ -683,7 +685,7 @@ function renderTrophies() {
     name.textContent = trophy.name;
     desc.textContent = trophy.desc;
     row.append(name, desc);
-    window.ArcadeUX.trophy(row, unlocked, trophy.progress?.());
+    window.ArcadeUX.trophy(row, unlocked, trophy.progress?.(), trophy);
     return row;
   }));
 }
@@ -731,6 +733,13 @@ function boot() {
   startBtn.addEventListener("click", handleStartButton);
   document.getElementById("restartPaused").addEventListener("click", () => {
     if (gameState === "paused") startGame();
+  });
+  document.getElementById("gameTitleBtn").addEventListener("click", () => {
+    gameState = "ready";
+    prepareRunFlavor();
+    resetGame();
+    setReadyOverlay();
+    window.ArcadeUX.focusPlay();
   });
   muteBtn.addEventListener("click", toggleSound);
   menuSoundBtn.addEventListener("click", toggleSound);
@@ -838,6 +847,7 @@ function syncMenu() {
   mobilePauseBtn.setAttribute("aria-pressed", String(gameState === "paused"));
   mobilePauseBtn.disabled = !(gameState === "running" || gameState === "paused");
   document.getElementById("restartPaused").hidden = gameState !== "paused";
+  document.getElementById("gameTitleBtn").hidden = !["paused", "dead", "escaped"].includes(gameState);
   difficultyDescriptionEl.textContent = getDifficulty().description;
 
   difficultyButtons.forEach((button) => {
@@ -848,6 +858,8 @@ function syncMenu() {
 }
 
 function resetGame(startDirectionName = "right") {
+  window.ArcadeUX.clearResult();
+  previousSnakeBest = highScore;
   const center = Math.floor(GRID_SIZE / 2);
   const startDirection = directionFromName(startDirectionName);
 
@@ -970,6 +982,9 @@ function pauseGame() {
   if (gameState !== "running") return;
 
   gameState = "paused";
+  inputQueue.length = 0;
+  pendingDirection = direction;
+  touchStart = null;
   suspendedAt = performance.now();
 
   overlayTitle.textContent = "Paused";
@@ -1191,9 +1206,10 @@ function gameOver(cause = "The dark closed in.", now = performance.now()) {
   submitNationalScore(score);
 
   overlayTitle.textContent = isClassicMode() ? "Game Over" : "Run Ended";
-  overlayText.textContent = `${cause} ${getRunSummary(now)}`;
-  startBtn.textContent = "Try Again";
+  overlayText.textContent = getRunSummary(now);
+  startBtn.textContent = "Retry";
   startBtn.hidden = false;
+  window.ArcadeUX.result({ reason: cause, value: score, best: previousSnakeBest });
   pactPanel.hidden = true;
   setMenuVisible(true);
   setTitleScreenActive(false);
@@ -1706,6 +1722,16 @@ function isEventArmed(event = activeEvent, time = performance.now()) {
   return Boolean(event && (!event.armedAt || time >= event.armedAt));
 }
 
+function eventArmingDelay(delay) {
+  return difficultyKey === "haunted" ? Math.max(delay, 1600) : delay;
+}
+
+const hazardWarningText = {
+  shade: "Shade stirring · It will chase you",
+  curse: "Curse forming · Leave the marked tiles",
+  rift: "Rift opening · Clear the marked lane"
+};
+
 function getEventWarningRatio(event, time) {
   if (!event || !event.armedAt || !event.startedAt || time >= event.armedAt) return 1;
 
@@ -1840,7 +1866,7 @@ function completeClassicBoard(now) {
 
   overlayTitle.textContent = "Board Cleared";
   overlayText.textContent = getRunSummary(now);
-  startBtn.textContent = "Play Again";
+  startBtn.textContent = "Retry";
   startBtn.hidden = false;
   pactPanel.hidden = true;
   setMenuVisible(true);
@@ -1981,9 +2007,10 @@ function completeEscape(now) {
   updateHud();
   submitNationalScore(score);
   overlayTitle.textContent = "Ritual Broken";
-  overlayText.textContent = `You escaped the hunting dark. ${getRunSummary(now)} Best ${highScore}.`;
-  startBtn.textContent = "Descend Again";
+  overlayText.textContent = getRunSummary(now);
+  startBtn.textContent = "Retry";
   startBtn.hidden = false;
+  window.ArcadeUX.result({ reason: "You escaped the hunting dark.", value: score, best: previousSnakeBest });
   pactPanel.hidden = true;
   setMenuVisible(true);
   setTitleScreenActive(false);
@@ -2313,18 +2340,18 @@ function startShadeEvent(now) {
     return;
   }
 
+  const warning = eventArmingDelay(EVENT_WARNING_DURATION);
   activeEvent = {
     type: "shade",
     cell,
     startedAt: now,
-    armedAt: now + EVENT_WARNING_DURATION,
-    endsAt: now + (difficultyKey === "nightmare" ? 7800 : 6200),
-    nextTickAt: now + EVENT_WARNING_DURATION + 360,
+    armedAt: now + warning,
+    endsAt: now + warning - EVENT_WARNING_DURATION + (difficultyKey === "nightmare" ? 7800 : 6200),
+    nextTickAt: now + warning + 360,
     moveInterval: difficultyKey === "nightmare" ? 520 : 680,
     pulseOffset: Math.random() * Math.PI * 2
   };
 
-  showEventMessage("Shade Stirring", now);
   playSound("event");
 }
 
@@ -2355,16 +2382,16 @@ function startCurseEvent(now) {
     return;
   }
 
+  const warning = eventArmingDelay(EVENT_WARNING_DURATION);
   activeEvent = {
     type: "curse",
     cells,
     startedAt: now,
-    armedAt: now + EVENT_WARNING_DURATION,
-    endsAt: now + (difficultyKey === "nightmare" ? 4400 : 5600),
+    armedAt: now + warning,
+    endsAt: now + warning - EVENT_WARNING_DURATION + (difficultyKey === "nightmare" ? 4400 : 5600),
     pulseOffset: Math.random() * Math.PI * 2
   };
 
-  showEventMessage("Curse Forming", now);
   screenShake = Math.max(screenShake, 3);
   playSound("event");
 }
@@ -2389,17 +2416,17 @@ function startRiftEvent(now) {
     return;
   }
 
+  const warning = eventArmingDelay(RIFT_WARNING_DURATION);
   activeEvent = {
     type: "rift",
     cells,
     vertical,
     startedAt: now,
-    armedAt: now + RIFT_WARNING_DURATION,
-    endsAt: now + (difficultyKey === "nightmare" ? 3600 : 4300),
+    armedAt: now + warning,
+    endsAt: now + warning - RIFT_WARNING_DURATION + (difficultyKey === "nightmare" ? 3600 : 4300),
     pulseOffset: Math.random() * Math.PI * 2
   };
 
-  showEventMessage("Rift Opening", now);
   screenShake = Math.max(screenShake, 4);
   playSound("event");
 }
@@ -2576,10 +2603,10 @@ function updateHud() {
   highScoreEl.textContent = Math.max(highScore, score);
   stageNameEl.textContent = isClassicMode() ? "Classic" : gameState === "ready" ? "Unrevealed" : stageName;
   streakEl.textContent = isClassicMode() ? `${snake ? snake.length : 0}` : `${streak}x`;
-  dreadEl.textContent = isClassicMode() ? "OG" : `${dread}/${getDreadTarget()}`;
+  dreadEl.textContent = isClassicMode() ? "Classic" : `${dread}/${getDreadTarget()}`;
   const omenHidden = gameState === "ready";
   omenNameEl.textContent = isClassicMode()
-    ? "OG Rules / Classic"
+    ? "Classic rules"
     : `${omenHidden ? "Unknown Omen" : runOmen.name} / ${getDifficulty().label}`;
   omenRuleEl.textContent = isClassicMode()
     ? "Eat, grow, survive. No relics, rituals, mutations, hazards, or bonus scoring."
@@ -2702,6 +2729,10 @@ function draw(time) {
     time = suspendedAt;
   }
 
+  const warning = gameState === "running" && activeEvent && !isEventArmed(activeEvent, time)
+    ? hazardWarningText[activeEvent.type]
+    : "";
+  if (hazardWarningEl.textContent !== warning) hazardWarningEl.textContent = warning;
   const stage = getCurrentStage();
 
   ctx.save();
@@ -3127,11 +3158,11 @@ function drawObstacles(stage, time) {
     ctx.shadowBlur = 8 + pulse * 5;
 
     ctx.fillStyle = "#75696a";
-    ctx.strokeStyle = "rgba(255, 230, 200, 0.28)";
+    ctx.strokeStyle = "#ecb8a4";
     ctx.lineWidth = 2;
 
     ctx.beginPath();
-    ctx.roundRect(x + 5, y + 4, TILE - 10, TILE - 7, 8);
+    ctx.roundRect(x + 4, y + 3, TILE - 8, TILE - 6, 3);
     ctx.fill();
     ctx.stroke();
 
@@ -3164,6 +3195,22 @@ function drawHorrorEvent(time) {
 
   if (activeEvent.type === "rift") {
     drawRift(activeEvent, time);
+  }
+
+  if (!isEventArmed(activeEvent, time)) {
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#291707";
+    for (const { x, y } of getEventCells(activeEvent)) {
+      ctx.strokeRect(x * TILE + 2, y * TILE + 2, TILE - 4, TILE - 4);
+    }
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#ffdc85";
+    for (const { x, y } of getEventCells(activeEvent)) {
+      ctx.strokeRect(x * TILE + 2, y * TILE + 2, TILE - 4, TILE - 4);
+    }
+    ctx.restore();
   }
 }
 
@@ -3417,6 +3464,13 @@ function drawFood(time) {
   const pulse = 1 + Math.sin(time * 0.008 + food.pulseOffset) * 0.12;
   const size = TILE * 1.05 * pulse;
   window.ArcadeUX.drawMarker(ctx, x, y, TILE * 0.56, "#ffd789");
+  ctx.save();
+  ctx.strokeStyle = "#ffde9c";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, TILE * 0.43, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 
   if (FOOD_SPRITE.ready) {
     drawFoodSprite(x, y, size);
@@ -3501,6 +3555,21 @@ function drawSnake(time) {
       } else {
         drawSnakeHead(x, y, time, phasing);
       }
+      ctx.save();
+      ctx.translate(x + TILE / 2, y + TILE / 2);
+      ctx.rotate(angleForDirection(direction));
+      ctx.strokeStyle = "#112027";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 2;
+      ctx.fillStyle = "#bcfbff";
+      ctx.beginPath();
+      ctx.moveTo(TILE * 0.53, 0);
+      ctx.lineTo(TILE * 0.29, TILE * 0.14);
+      ctx.lineTo(TILE * 0.29, -TILE * 0.14);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+      ctx.restore();
     } else if (isSecondHead) {
       drawSecondHead(x, y, time, phasing, canDrawSprites);
     } else if (canDrawSprites) {
@@ -4361,8 +4430,18 @@ boot();
 window.ArcadeUX.onPreferences(() => syncMenu());
 
 window.ArcadeUX.registerGame({
+  inRun: () => gameState === "choosing",
   active: () => gameState === "running" || gameState === "paused",
   paused: () => gameState === "paused",
   pause: value => value ? pauseGame() : resumeGame(),
-  label: () => getDifficulty().label
+  label: () => getDifficulty().label,
+  modes: {
+    current: () => difficultyKey,
+    select: setDifficulty,
+    options: [
+      ["classic", "Classic", "Eat brains and grow. Avoid walls and your own coils."],
+      ["haunted", "Haunted", "Complete rituals while hazards and a hunting shade close in."],
+      ["nightmare", "Nightmare", "Faster, darker, and crowded with threats from the start."]
+    ]
+  }
 });

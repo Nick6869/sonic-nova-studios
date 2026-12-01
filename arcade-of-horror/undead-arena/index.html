@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css?v=34" />
   <link rel="stylesheet" href="../app-assets/leaderboard.css?v=2" />
   <link rel="stylesheet" href="../app-assets/daily-rewards.css" />
-  <link rel="stylesheet" href="../app-assets/arcade-ux.css?v=4" />
+  <link rel="stylesheet" href="../app-assets/arcade-ux.css?v=8" />
 </head>
 <body>
   <header class="hud">
@@ -30,7 +30,7 @@
       <button id="autoAimToggle" type="button">Aim Assist: On</button>
       <button id="autoFireToggle" type="button">Auto Fire: Off</button>
       <button id="pause" type="button">Pause</button>
-      <button id="restart" type="button">Restart</button>
+      <button id="restart" type="button">Retry</button>
     </div>
   </header>
 
@@ -51,6 +51,7 @@
               <button id="titleSoundToggle" type="button">Sound: On</button>
               <button id="titleAutoAimToggle" type="button">Aim Assist: On</button>
               <button id="titleAutoFireToggle" type="button">Auto Fire: Off</button>
+              <button id="titleTouchMode" type="button" aria-pressed="false">Full touch controls</button>
             </div>
           </details>
           <details class="menu-foldout">
@@ -101,7 +102,9 @@
     <div class="modal">
       <div class="title pause-title">PAUSED</div>
       <button id="resume" type="button">Resume</button>
-      <button id="restartPaused" class="aoh-pause-restart" type="button">Restart run</button>
+      <button id="restartPaused" class="aoh-pause-restart" type="button">Retry</button>
+      <button id="pauseGameTitle" type="button">Game title</button>
+      <button id="pauseTouchMode" type="button" aria-pressed="false">Full touch controls</button>
     </div>
   </div>
 
@@ -113,7 +116,8 @@
       <div class="final muted">Best: <span id="finalBest">0</span></div>
       <p class="final muted" id="lastHitCause" aria-live="polite"></p>
       <div class="final muted" id="finalCareer">Career ledger updated.</div>
-      <button id="playAgain" type="button">Play Again</button>
+      <button id="playAgain" type="button">Retry</button>
+      <button id="resultGameTitle" type="button">Game title</button>
     </div>
   </div>
 
@@ -139,8 +143,8 @@
   <script src="../app-assets/leaderboard.js?v=2"></script>
   <script src="../app-assets/daily-rewards.js?v=2"></script>
   <script src="../app-assets/mobile-runtime.js?v=2"></script>
-  <script src="../app-assets/save-data.js?v=2"></script>
-  <script src="../app-assets/arcade-ux.js?v=4"></script>
-  <script src="game.js?v=36" defer></script>
+  <script src="../app-assets/save-data.js?v=3"></script>
+  <script src="../app-assets/arcade-ux.js?v=8"></script>
+  <script src="game.js?v=41" defer></script>
 </body>
 </html>

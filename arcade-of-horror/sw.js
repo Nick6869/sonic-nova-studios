@@ -1,4 +1,4 @@
-const CACHE_VERSION = "arcade-of-horror-v36";
+const CACHE_VERSION = "arcade-of-horror-v40";
 const PRECACHE = `${CACHE_VERSION}-precache`;
 const RUNTIME = `${CACHE_VERSION}-runtime`;
 
@@ -59,6 +59,7 @@ const BUNDLE_ASSETS = [
   "./blood-tunnel/Assets/right blood wall.webp",
   "./blood-tunnel/Assets/shield power up.webp",
   "./blood-tunnel/Assets/stalker boss.webp",
+  "./blood-tunnel/Assets/descent-loop.wav",
   "./blood-tunnel/game.js",
   "./blood-tunnel/index.html",
   "./blood-tunnel/style.css",
@@ -210,6 +211,7 @@ const BUNDLE_ASSETS = [
   "./undead-arena/assets/zombie1.webp",
   "./undead-arena/assets/zombie2.webp",
   "./undead-arena/assets/zombie3.webp",
+  "./undead-arena/assets/arena-loop.wav",
   "./undead-arena/game.js",
   "./undead-arena/index.html",
   "./undead-arena/style.css",
@@ -249,15 +251,19 @@ const BUNDLE_ASSETS = [
 const SCOPE_URL = new URL(self.registration.scope);
 const bundleUrls = new Set(BUNDLE_ASSETS.map(asset => new URL(asset, SCOPE_URL).href));
 const CORE_ASSETS = BUNDLE_ASSETS.filter(asset =>
-  /\.(html|js|css|webmanifest)$/.test(asset) ||
-  asset.startsWith("./app-assets/icons/") ||
+  /^\.\/[^/]+$/.test(asset) ||
+  asset.startsWith("./app-assets/") ||
   asset === "./hub-assets/background.webp" ||
   asset === "./hub-assets/channels4_profile.jpg"
 );
 const offlineMarker = new URL("./.offline-package-ready", SCOPE_URL).href;
 const offlinePage = new URL("./offline.html", SCOPE_URL).href;
 const hubUrl = new URL("./index.html", SCOPE_URL).href;
-let downloadJob;
+const cabinetIds = new Set(BUNDLE_ASSETS.filter(asset => asset.endsWith("/index.html") && asset !== "./index.html").map(asset => asset.split("/")[1]));
+const downloads = new Map();
+function markerFor(cabinet) {
+  return cabinet === "all" ? offlineMarker : new URL(".offline-" + cabinet, SCOPE_URL).href;
+}
 
 self.addEventListener("install", event => {
   event.waitUntil(installShell().then(() => self.skipWaiting()));
@@ -288,10 +294,12 @@ self.addEventListener("fetch", event => {
 self.addEventListener("message", event => {
   const port = event.ports[0];
   if (!port) return;
+  const cabinet = event.data?.cabinet || "all";
+  if (cabinet !== "all" && !cabinetIds.has(cabinet)) { port.postMessage({ error: "Unknown game." }); return; }
   if (event.data?.type === "offline-status") {
-    event.waitUntil(offlineReady().then(ready => port.postMessage({ ready })));
+    event.waitUntil(offlineReady(cabinet).then(ready => port.postMessage({ ready })));
   } else if (event.data?.type === "download-offline") {
-    event.waitUntil(downloadOffline(port));
+    event.waitUntil(downloadOffline(port, cabinet));
   }
 });
 
@@ -325,33 +333,51 @@ async function fillCache(assets, cache, onProgress = () => {}) {
 }
 
 async function installShell() {
-  await fillCache(CORE_ASSETS, await caches.open(PRECACHE));
+  const cache = await caches.open(PRECACHE);
+  await fillCache(CORE_ASSETS, cache);
+  // Refresh games previously saved on this device before replacing its offline cache.
+  for (const name of await caches.keys()) {
+    if (name === PRECACHE || !/^arcade-of-horror-v\d+-precache$/.test(name)) continue;
+    const previous = await caches.open(name);
+    if (await previous.match(offlineMarker)) {
+      await fillCache(BUNDLE_ASSETS, cache);
+      await cache.put(offlineMarker, new Response("ready"));
+      return;
+    }
+    for (const cabinet of cabinetIds) {
+      if (!await previous.match(markerFor(cabinet))) continue;
+      await fillCache(BUNDLE_ASSETS.filter(asset => asset.startsWith("./" + cabinet + "/")), cache);
+      await cache.put(markerFor(cabinet), new Response("ready"));
+    }
+  }
 }
 
-async function offlineReady() {
-  return Boolean(await (await caches.open(PRECACHE)).match(offlineMarker));
+async function offlineReady(cabinet) {
+  const cache = await caches.open(PRECACHE);
+  return Boolean(await cache.match(offlineMarker) || (cabinetIds.has(cabinet) && await cache.match(markerFor(cabinet))));
 }
 
-async function downloadOffline(port) {
+async function downloadOffline(port, cabinet) {
   try {
-    if (await offlineReady()) {
+    if (await offlineReady(cabinet)) {
       port.postMessage({ ready: true });
       return;
     }
-    if (!downloadJob) {
+    if (!downloads.has(cabinet)) {
       const ports = new Set([port]);
       const promise = (async () => {
         const cache = await caches.open(PRECACHE);
-        await fillCache(BUNDLE_ASSETS, cache, (complete, total) => {
+        const assets = cabinet === "all" ? BUNDLE_ASSETS : [...CORE_ASSETS, ...BUNDLE_ASSETS.filter(asset => asset.startsWith("./" + cabinet + "/"))];
+        await fillCache(assets, cache, (complete, total) => {
           for (const listener of ports) listener.postMessage({ complete, total });
         });
-        await cache.put(offlineMarker, new Response("ready"));
-      })().finally(() => { downloadJob = null; });
-      downloadJob = { ports, promise };
+        await cache.put(markerFor(cabinet), new Response("ready"));
+      })().finally(() => { downloads.delete(cabinet); });
+      downloads.set(cabinet, { ports, promise });
     } else {
-      downloadJob.ports.add(port);
+      downloads.get(cabinet).ports.add(port);
     }
-    await downloadJob.promise;
+    await downloads.get(cabinet).promise;
     port.postMessage({ ready: true });
   } catch (error) {
     port.postMessage({ error: error.message });
@@ -394,7 +420,7 @@ async function serveAsset(request, asset, preferNetwork) {
     }
     return response;
   } catch {
-    if (request.mode === "navigate" && asset !== hubUrl && /\/[^/]+\/index\.html$/.test(new URL(asset).pathname) && !await offlineReady()) {
+    if (request.mode === "navigate" && asset !== hubUrl && /\/[^/]+\/index\.html$/.test(new URL(asset).pathname) && !await offlineReady(new URL(asset).pathname.split("/").at(-2))) {
       return await matchAsset(offlinePage) || new Response(null, { status: 503 });
     }
     const cached = await matchAsset(asset);
