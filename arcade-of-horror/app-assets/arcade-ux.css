@@ -333,22 +333,75 @@ body.aoh-playing[data-aoh-game="hell-climb"] #modeBtn,
 body.aoh-playing[data-aoh-game="hell-climb"] #trophyBtn { display: none !important; }
 body.aoh-playing[data-aoh-game="hell-climb"]:not(.aoh-touch) #shootBtn { display: block !important; }
 
-/* Platform steering and actions share one compact strip. */
+/* Keep steering and actions under opposite thumbs. */
 body.aoh-playing[data-aoh-game="hell-climb"] .aoh-fit-controls {
   display: none !important;
 }
 body.aoh-playing.aoh-touch[data-aoh-game="hell-climb"] .aoh-fit-controls {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex !important;
+  justify-content: space-between !important;
 }
 body.aoh-playing[data-aoh-game="hell-climb"] .mobile-move-row,
-body.aoh-playing[data-aoh-game="hell-climb"] .mobile-action-row { display: contents !important; }
-body.aoh-playing.aoh-landscape[data-aoh-game="hell-climb"] .aoh-fit-controls { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+body.aoh-playing[data-aoh-game="hell-climb"] .mobile-action-row {
+  display: flex !important;
+  flex: 0 1 auto !important;
+  width: auto !important;
+  gap: 5px !important;
+}
+body.aoh-playing[data-aoh-game="hell-climb"] .mobile-move-row button { min-width: 52px !important; }
+body.aoh-playing[data-aoh-game="hell-climb"] #mobileShootBtn { min-width: 64px !important; }
+.aoh-swap-sides body.aoh-playing[data-aoh-game="hell-climb"] .mobile-action-row { order: -1; }
+body.aoh-playing.aoh-touch :is(#dive, #soulfire) {
+  position: fixed !important;
+  top: auto !important;
+  right: max(8px, env(safe-area-inset-right)) !important;
+  bottom: max(8px, env(safe-area-inset-bottom)) !important;
+  min-width: 68px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 6px 10px !important;
+  border: 1px solid #bd9676 !important;
+  border-radius: 6px !important;
+  background: #30212b;
+  color: #fff1db;
+  font: 600 12px/1.2 system-ui, sans-serif !important;
+  touch-action: none;
+  z-index: 12;
+}
+.aoh-large-buttons body.aoh-playing.aoh-touch #soulfire { min-height: 54px !important; }
+body.aoh-playing.aoh-touch:has(#bone-button-controls:not([hidden])) #soulfire { bottom: max(68px, calc(env(safe-area-inset-bottom) + 62px)) !important; }
+.aoh-large-buttons body.aoh-playing.aoh-touch:has(#bone-button-controls:not([hidden])) #soulfire { bottom: max(78px, calc(env(safe-area-inset-bottom) + 72px)) !important; }
+.aoh-swap-sides body.aoh-playing.aoh-touch :is(#dive, #soulfire) {
+  left: max(8px, env(safe-area-inset-left)) !important;
+  right: auto !important;
+}
+body.aoh-playing.aoh-touch .aoh-fit-controls:has(.aoh-move-buttons) { justify-content: space-between !important; }
+body.aoh-playing .aoh-fit-controls :is(.aoh-move-buttons, .aoh-action-buttons) { display: flex; align-items: center; gap: 6px; }
+body.aoh-playing .aoh-fit-controls :is(.aoh-move-buttons, .aoh-action-buttons) button { min-width: 49px !important; }
+.aoh-swap-sides body.aoh-playing .aoh-fit-controls .aoh-action-buttons { order: -1; }
+body.aoh-playing.aoh-touch.aoh-landscape .aoh-fit-controls:has(.aoh-move-buttons) { display: contents !important; }
+body.aoh-playing.aoh-touch.aoh-landscape .aoh-fit-controls :is(.aoh-move-buttons, .aoh-action-buttons) {
+  position: fixed;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 10;
+}
+body.aoh-playing.aoh-touch.aoh-landscape .aoh-move-buttons,
+.aoh-swap-sides body.aoh-playing.aoh-touch.aoh-landscape .aoh-action-buttons { left: max(6px, env(safe-area-inset-left)); right: auto; }
+body.aoh-playing.aoh-touch.aoh-landscape .aoh-action-buttons,
+.aoh-swap-sides body.aoh-playing.aoh-touch.aoh-landscape .aoh-move-buttons { right: max(6px, env(safe-area-inset-right)); left: auto; }
 
 /* D-pads use a side column when the phone is sideways. */
 body.aoh-playing[data-aoh-game="graveyard-crossing"] .aoh-fit-controls {
   flex-direction: column !important;
 }
+body.aoh-playing[data-aoh-game="graveyard-crossing"] .aoh-fit-controls .dpad {
+  grid-template-rows: repeat(2, 44px) !important;
+}
+.aoh-large-buttons body.aoh-playing[data-aoh-game="graveyard-crossing"] .aoh-fit-controls .dpad {
+  grid-template-rows: repeat(2, 54px) !important;
+}
+body.aoh-playing[data-aoh-game="graveyard-crossing"] .dpad :nth-child(8) { grid-area: 2 / 2; }
+body.aoh-playing[data-aoh-game="graveyard-crossing"] .dpad :is(:nth-child(5), :nth-child(7), :nth-child(9)) { display: none; }
 body.aoh-playing[data-aoh-game="horror-snake"] .aoh-fit-controls {
   display: none !important;
   grid-template: repeat(3, 44px) / repeat(3, 44px) !important;
@@ -360,7 +413,9 @@ body.aoh-playing[data-aoh-game="horror-snake"] .mobile-controls .up { grid-area:
 body.aoh-playing[data-aoh-game="horror-snake"] .mobile-controls .left { grid-area: 2 / 1 !important; }
 body.aoh-playing[data-aoh-game="horror-snake"] .mobile-controls .right { grid-area: 2 / 3 !important; }
 body.aoh-playing[data-aoh-game="horror-snake"] .mobile-controls .down { grid-area: 3 / 2 !important; }
-body.aoh-playing[data-aoh-game="horror-snake"] .mobile-controls .pause-mobile { grid-area: 2 / 2 !important; }
+body[data-aoh-game="horror-snake"]:not(.aoh-playing) #mobilePauseBtn,
+body.aoh-playing:not(.aoh-touch)[data-aoh-game="horror-snake"] #mobilePauseBtn { display: none !important; }
+body.aoh-playing.aoh-touch[data-aoh-game="horror-snake"] #mobilePauseBtn { order: 1; min-height: 44px !important; }
 body.aoh-playing.aoh-touch.aoh-landscape[data-aoh-game="graveyard-crossing"] .aoh-fit-controls,
 body.aoh-playing.aoh-touch.aoh-landscape[data-aoh-game="horror-snake"] .aoh-fit-controls {
   right: auto !important;
@@ -436,6 +491,19 @@ body.aoh-playing[data-aoh-game="undead-arena"] #touchWeaponSelect {
   order: 2;
 }
 body.aoh-playing.aoh-touch.aoh-arena-simple[data-aoh-game="undead-arena"] :is(#touchAim, #touchWeaponSelect) { display:none !important; }
+body.aoh-playing.aoh-touch.aoh-arena-assisted[data-aoh-game="undead-arena"] #touchAim { display:none !important; }
+body.aoh-playing.aoh-touch:not(.aoh-landscape)[data-aoh-game="undead-arena"] .aoh-fit-controls { justify-content: space-between !important; }
+body.aoh-playing.aoh-touch:not(.aoh-landscape)[data-aoh-game="undead-arena"] .aim-pad { width: 52px !important; height: 52px !important; }
+body.aoh-playing[data-aoh-game="graveyard-crossing"] .aoh-fit-hud button { min-height: 32px !important; }
+body.aoh-playing[data-aoh-game="graveyard-crossing"] .aoh-fit-hud > .crossing-objective {
+  order: 1;
+  flex-basis: 100%;
+  margin: 0;
+  color: #f3deb4;
+  font: 600 12px/1.25 system-ui, sans-serif;
+  text-align: center;
+}
+body.aoh-playing[data-aoh-game="graveyard-crossing"] .crossing-objective[hidden] { display: none !important; }
 body.aoh-playing.aoh-touch[data-aoh-game="hell-climb"] #pauseBtn,
 body.aoh-playing.aoh-touch[data-aoh-game="hell-climb"] #mainMenuBtn { display: none !important; }
 body.aoh-playing .aoh-pause-restart {

@@ -23,9 +23,7 @@ const shootBtn = document.getElementById("shootBtn");
 const mobileLeftBtn = document.getElementById("mobileLeftBtn");
 const mobileRightBtn = document.getElementById("mobileRightBtn");
 const mobileShootBtn = document.getElementById("mobileShootBtn");
-const mobileTiltBtn = document.getElementById("mobileTiltBtn");
 const mobilePauseBtn = document.getElementById("mobilePauseBtn");
-const mobileMainMenuBtn = document.getElementById("mobileMainMenuBtn");
 const NATIONAL_GAME_ID = "hell-climb";
 const NATIONAL_GAME_NAME = "Hell Climb";
 
@@ -1766,7 +1764,7 @@ function isTiltSupported() {
 }
 
 function tiltControlButtons() {
-  return [menuTiltBtn, pauseTiltBtn, mobileTiltBtn].filter(Boolean);
+  return [menuTiltBtn, pauseTiltBtn].filter(Boolean);
 }
 
 function saveTiltSetting() {
@@ -2262,7 +2260,6 @@ function updateControlUI() {
   pauseBtn.disabled = isMainMenu || isGameOver || !trophyOverlay.hidden || !shopOverlay.hidden;
   mobilePauseBtn.disabled = pauseBtn.disabled;
   mainMenuBtn.disabled = isMainMenu || !trophyOverlay.hidden || !shopOverlay.hidden;
-  mobileMainMenuBtn.disabled = mainMenuBtn.disabled;
   modeBtn.disabled = !trophyOverlay.hidden || !shopOverlay.hidden;
   shootBtn.disabled = isMainMenu || isPaused || isGameOver || !trophyOverlay.hidden || !shopOverlay.hidden;
   mobileShootBtn.disabled = shootBtn.disabled;
@@ -2758,6 +2755,7 @@ function decoratePlatform(p, virtualHeight, rng = Math.random) {
   maybeCreateSoulShardForPlatform(p, virtualHeight, rng);
   const hasPowerup = maybeCreatePowerupForPlatform(p, virtualHeight, rng);
   maybeCreateDreadGateForPlatform(p, virtualHeight, rng, hasPowerup);
+  if (mode === "classic" && virtualHeight < 520) return p;
   maybeCreateVoidMawForPlatform(p, virtualHeight, rng, hasPowerup);
   maybeCreateHazardForPlatform(p, virtualHeight, rng, hasPowerup);
   maybeCreateEnemyForPlatform(p, virtualHeight, rng, hasPowerup);
@@ -5395,7 +5393,7 @@ function getLandingCandidate() {
 
 function drawLandingGuide() {
   const last = t_player.lastLanding;
-  const opening = !isMainMenu && !isGameOver && score < 45 && last;
+  const opening = mode === "classic" && !isMainMenu && !isGameOver && runStats.jumps < 6 && last;
   let p;
   if (opening && t_player.vy <= 0) {
     for (const candidate of t_platforms) {
@@ -6495,11 +6493,6 @@ mobilePauseBtn.addEventListener("click", () => {
 });
 
 mainMenuBtn.addEventListener("click", () => {
-  initAudio();
-  showMainMenu();
-});
-
-mobileMainMenuBtn.addEventListener("click", () => {
   initAudio();
   showMainMenu();
 });

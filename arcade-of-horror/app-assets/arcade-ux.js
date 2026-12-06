@@ -183,11 +183,11 @@
     "undead-arena": { name: "Undead Arena", mount: "#titleScreen .title-panel", start: "#startRun", list: "#trophyList", steps: [
       ["Keep moving", "Move with WASD, arrows, or the D-pad. Circle around groups and leave a gap to escape through."],
       ["Fire and dash", "On touch screens, hold Fire to aim at nearby enemies. On a laptop, aim with your mouse. Use Dash, Shift, or E to escape."],
-      ["Prepare for the next wave", "The aim pad and weapon picker appear after Wave 1. You can show them sooner in Pause. Pick an upgrade between waves and switch weapons when ammo runs low."] ] },
+      ["Prepare for the next wave", "Pick an upgrade between waves and switch weapons when ammo runs low. Turn on the manual aim pad in Pause whenever you want it."] ] },
     "void-invaders": { name: "Void Invaders", mount: "#title-screen .title-panel", start: "#start-game, #start-endless", list: "#trophies-list", steps: [
-      ["Defend your lane", "Move with Left/Right, A/D, drag, or side buttons. Shoot with Space, J, Fire, or Autofire. Start with Campaign."],
+      ["Defend your lane", "Move with Left/Right, A/D, drag, or side buttons. Shoot with Space, J, or Fire. On touch, turn on Drag + autofire to steer and shoot with one thumb."],
       ["Know your pickups", "D: double shot. R: rapid fire. S: shield. T: time snare. B: void bomb. +: extra life. Hold Shift for precise movement."],
-      ["Build at the docks", "Survive to sector 3 to spend salvage. Leave space to dodge volleys and take safe pickups before chasing graze bonuses."] ] }
+      ["Build at the docks", "Choose a starter upgrade after sector 1. Full dock services open after sector 3. Leave room to dodge before chasing graze bonuses."] ] }
   };
   const gameId = location.pathname.split("/").filter(Boolean).find(part => Object.hasOwn(games, part));
   const game = games[gameId];
@@ -744,19 +744,21 @@
   }
   function fitGameplay() {
     const layouts = {
-      "blood-tunnel": { title: "#title-screen", hud: ".hud", controls: ".mobile-controls" },
-      "bone-breaker": { title: "#title-screen", hud: ".hud", controls: "#bone-button-controls" },
-      "flappy-bat": { title: "#menu", hud: ".hud" },
+      "blood-tunnel": { title: "#title-screen", hud: ".hud", controls: ".mobile-controls", split: true },
+      "bone-breaker": { title: "#title-screen", hud: ".hud", controls: "#bone-button-controls", touchAction: "#soulfire" },
+      "flappy-bat": { title: "#menu", hud: ".hud", touchAction: "#dive" },
       "graveyard-crossing": { title: "#quickMenu", hud: ".utility-actions", controls: ".touch-controls", side: true },
       "hell-climb": { title: "#mainMenu", hud: ".hud", controls: ".mobile-controls" },
       "horror-snake": { title: "#overlay.title-screen", hud: ".hud", controls: ".mobile-controls", side: true },
       "undead-arena": { title: "#titleScreen", hud: ".hud", controls: ".touch-controls", arena: true },
-      "void-invaders": { title: "#title-screen", hud: ".hud", controls: ".mobile-controls" }
+      "void-invaders": { title: "#title-screen", hud: ".hud", controls: ".mobile-controls", split: true }
     };
     const layout = layouts[gameId];
     const canvas = document.querySelector(gameId === "horror-snake" || gameId === "graveyard-crossing" ? "#gameCanvas" : "#game");
     const hud = document.querySelector(layout.hud);
     const controls = layout.controls && document.querySelector(layout.controls);
+    const touchAction = layout.touchAction && document.querySelector(layout.touchAction);
+    const touchActionHome = touchAction?.parentElement;
     if (!canvas || !hud) return;
     document.body.dataset.aohGame = gameId;
     canvas.classList.add("aoh-fit-canvas");
@@ -796,6 +798,10 @@
       const landscape = width > height;
       setClass("aoh-touch", touch);
       setClass("aoh-landscape", landscape);
+      if (touchAction) {
+        const parent = touch && playing ? document.body : touchActionHome;
+        if (touchAction.parentElement !== parent) parent.append(touchAction);
+      }
       const showSettings = playing && Boolean(cabinetControls?.active());
       if (runSettings.hidden === showSettings) runSettings.hidden = !showSettings;
       const paused = playing && showSettings && cabinetControls.paused() && isVisible(pauseActions);
@@ -816,8 +822,13 @@
       let left = 8, right = 8, bottom = 8;
       if (controls && !controls.hidden && (touch || isVisible(controls))) {
         if (landscape && layout.arena) { left = right = preferences.largeButtons ? 184 : 160; }
+        else if (landscape && layout.split && touch) { left = right = 124; }
         else if (landscape && layout.side) left = preferences.largeButtons ? 194 : 174;
         else bottom = controls.getBoundingClientRect().height + 16;
+      }
+      if (touchAction && touch) {
+        if (landscape) left = right = 92;
+        else bottom += touchAction.getBoundingClientRect().height + 8;
       }
       const availableWidth = Math.max(1, width - left - right);
       const availableHeight = Math.max(1, height - top - bottom);
@@ -837,6 +848,7 @@
     const resize = new ResizeObserver(schedule);
     resize.observe(hud);
     if (controls) resize.observe(controls);
+    if (touchAction) resize.observe(touchAction);
     window.addEventListener("resize", schedule);
     window.ArcadeUX.onPreferences(schedule);
     window.visualViewport?.addEventListener("resize", schedule);

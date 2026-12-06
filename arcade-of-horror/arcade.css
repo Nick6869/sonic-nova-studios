@@ -295,7 +295,7 @@ button {
 }
 
 .cabinet-light {
-  flex: 0 0 8px;
+  margin-left: auto;
   width: 8px;
   height: 8px;
   border-radius: 50%;

@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css?v=38" />
   <link rel="stylesheet" href="../app-assets/leaderboard.css?v=2" />
   <link rel="stylesheet" href="../app-assets/daily-rewards.css" />
-  <link rel="stylesheet" href="../app-assets/arcade-ux.css?v=8" />
+  <link rel="stylesheet" href="../app-assets/arcade-ux.css?v=9" />
 </head>
 <body>
   <section id="title-screen" class="title-screen">
@@ -91,13 +91,17 @@
   <main class="wrap game-shell" hidden>
     <canvas id="game" width="600" height="760" aria-label="Blood Tunnel endless runner"></canvas>
     <div class="mobile-controls" aria-label="Mobile controls">
-      <button id="touch-left" type="button" aria-label="Move left">&lt;</button>
-      <div class="blood-fire-control">
-        <button id="touch-fire" type="button" aria-describedby="touch-heat">Fire</button>
-        <div class="blood-heat"><meter id="touchHeatMeter" min="0" max="100" low="62" high="78" optimum="0" value="0" aria-label="Weapon heat"></meter><strong id="touch-heat">0%</strong></div>
+      <div class="aoh-move-buttons" aria-label="Movement">
+        <button id="touch-left" type="button" aria-label="Move left">&lt;</button>
+        <button id="touch-right" type="button" aria-label="Move right">&gt;</button>
       </div>
-      <button id="touch-dash" type="button">Dash</button>
-      <button id="touch-right" type="button" aria-label="Move right">&gt;</button>
+      <div class="aoh-action-buttons" aria-label="Actions">
+        <div class="blood-fire-control">
+          <button id="touch-fire" type="button" aria-describedby="touch-heat">Fire</button>
+          <div class="blood-heat"><meter id="touchHeatMeter" min="0" max="100" low="62" high="78" optimum="0" value="0" aria-label="Weapon heat"></meter><strong id="touch-heat">0%</strong></div>
+        </div>
+        <button id="touch-dash" type="button">Dash</button>
+      </div>
     </div>
     <p class="hint">Move: Arrow Keys/WASD or drag | Tap Fire in bursts to avoid overheating | Dash: Space | Pause: P</p>
   </main>
@@ -136,7 +140,7 @@
   <script src="../app-assets/daily-rewards.js?v=2"></script>
   <script src="../app-assets/mobile-runtime.js?v=2"></script>
   <script src="../app-assets/save-data.js?v=3"></script>
-  <script src="../app-assets/arcade-ux.js?v=8"></script>
-  <script src="game.js?v=39" defer></script>
+  <script src="../app-assets/arcade-ux.js?v=9"></script>
+  <script src="game.js?v=42" defer></script>
 </body>
 </html>

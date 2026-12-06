@@ -975,6 +975,10 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     player.x = clamp(player.x, CELL / 2, W - CELL / 2);
     player.row = clamp(player.row, 0, ROWS - 1);
     if (oldX !== player.x || oldRow !== player.row) {
+      if (game.awaitingFirstMove) {
+        showMessage("Night begins · Clock running", 1.7);
+        crossingObjective.hidden = true;
+      }
       game.awaitingFirstMove = false;
       pushHopBurst(oldX, rowY(oldRow) + CELL / 2, player.x, rowY(player.row) + CELL / 2);
       playSound("hop");
@@ -1598,7 +1602,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       ctx.quadraticCurveTo(x + 8, y + 30, x + 16, y + 20);
       ctx.stroke();
     }
-    drawLaneDirection(y, row, "rgba(155, 215, 177, 0.32)");
+    drawLaneDirection(y, row, "#9bd7b1");
   }
 
   function drawRoadRow(y, row) {
@@ -1648,7 +1652,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     ctx.fillRect(0, y, W, 2);
     ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
     ctx.fillRect(0, y + CELL - 2, W, 2);
-    drawLaneDirection(y, row, "rgba(239, 205, 125, 0.3)");
+    drawLaneDirection(y, row, "#efcd7d");
   }
 
   function drawSafeRow(y, row) {
@@ -1678,6 +1682,15 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       ctx.fillRect(0, y, W, 4);
     }
 
+    if (game.level === 1 && row === 13) {
+      ctx.fillStyle = "rgba(117, 190, 137, 0.18)";
+      ctx.fillRect(0, y + 1, W, CELL - 2);
+      ctx.fillStyle = "#d2efba";
+      ctx.font = "700 17px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillText("SAFE GROUND", W / 2, y + CELL - 9);
+      ctx.textAlign = "start";
+    }
     if (row === 1 || row === 5 || row === 9 || row === 13) {
       drawRestStrip(y, row);
     }
@@ -1722,11 +1735,15 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     }
 
     ctx.save();
-    ctx.font = "700 18px Georgia, serif";
+    ctx.font = "700 22px Georgia, serif";
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
     ctx.fillStyle = color;
-    const marker = lane.speed > 0 ? ">" : "<";
+    ctx.strokeStyle = "#131114";
+    ctx.lineWidth = 4;
+    const marker = lane.speed > 0 ? "›" : "‹";
+    ctx.strokeText(marker, 13, y + CELL / 2);
+    ctx.strokeText(marker, W - 13, y + CELL / 2);
     ctx.fillText(marker, 13, y + CELL / 2);
     ctx.fillText(marker, W - 13, y + CELL / 2);
     ctx.restore();
@@ -1922,10 +1939,12 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
 
     ctx.save();
     ctx.strokeStyle = "#9ae9c9";
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(entity.x + 6, y + 17);
+    ctx.moveTo(entity.x + 6, y + 10);
+    ctx.lineTo(entity.x + 6, y + 17);
     ctx.lineTo(entity.x + entity.width - 6, y + 17);
+    ctx.lineTo(entity.x + entity.width - 6, y + 10);
     ctx.stroke();
     ctx.restore();
   }
@@ -2366,7 +2385,13 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     ctx.fillStyle = "#cce6cc";
     ctx.fillText(`BEST ${game.highScore}`, 565, 14);
 
-    drawTimerBar(504, 28, 172, 10);
+    if (game.awaitingFirstMove) {
+      ctx.fillStyle = "#ffe5a2";
+      ctx.font = "700 14px Georgia, serif";
+      ctx.fillText("Clock waits for first move", 504, 34);
+    } else {
+      drawTimerBar(504, 28, 172, 10);
+    }
     drawGraveProgress(435, 23);
 
     if (game.messageTimer > 0) {
@@ -2757,9 +2782,8 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       nightRite.textContent = `Optional rite · ${game.rite.name}. ${game.rite.detail}`;
     }
     if (ended) crossingResultSummary.textContent = `Night ${game.level}`;
-    crossingObjective.textContent = game.level === 1 && !game.graves.size
-      ? "Reach the top and seal a grave."
-      : `Night ${game.level} · Sealed graves ${game.graves.size}/${GRAVE_COLS.length}`;
+    crossingObjective.hidden = game.mode !== "playing" || !game.awaitingFirstMove;
+    if (!crossingObjective.hidden) crossingObjective.textContent = "Move to start the clock";
     const startLabel = paused ? "Resume" : ended ? "Retry" : "Play";
     const pauseLabel = paused ? "Resume" : "Pause";
 

@@ -1,4 +1,4 @@
-const CACHE_VERSION = "arcade-of-horror-v40";
+const CACHE_VERSION = "arcade-of-horror-v41";
 const PRECACHE = `${CACHE_VERSION}-precache`;
 const RUNTIME = `${CACHE_VERSION}-runtime`;
 

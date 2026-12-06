@@ -2272,13 +2272,14 @@ function spawnPipe(x = canvas.width, opening = false) {
   let gapH = FB_GAP_BASE * pattern.gapMul;
   const gapTighten = clamp(score * 0.48, 0, 32);
   gapH = clamp(gapH - gapTighten + runModifier("gapBonus", 0), MIN_GAP_HEIGHT, 220);
-  if (opening) gapH = 236;
+  const secondOpening = !opening && fb_pipes.length === 1 && fb_pipes[0].gapH === 236;
+  if (opening || secondOpening) gapH = opening ? 236 : 216;
 
   const minGapY = TOP_MARGIN;
   const maxGapY = canvas.height - BOTTOM_MARGIN - gapH;
 
   let gapY = patternBaseGapY + stepOffset;
-  if (opening) gapY = BIRD_START_Y - gapH / 2;
+  if (opening || secondOpening) gapY = BIRD_START_Y - gapH / 2 + (secondOpening ? 36 : 0);
   gapY = clamp(gapY, minGapY, maxGapY);
 
   if (lastGapY != null) {
@@ -2290,6 +2291,7 @@ function spawnPipe(x = canvas.width, opening = false) {
     x,
     gapY,
     gapH,
+    opening: opening || secondOpening,
     passed: false,
     isMoving: false,
     oscBase: 0,
@@ -2298,13 +2300,13 @@ function spawnPipe(x = canvas.width, opening = false) {
     oscSpeed: 0
   };
 
-  if (!opening) maybeMakeMovingPipe(pipe);
+  if (!pipe.opening) maybeMakeMovingPipe(pipe);
   lastSpawnWasMoving = pipe.isMoving;
 
   fb_pipes.push(pipe);
   lastGapY = gapY;
 
-  const spawnedPowerup = maybeSpawnPowerup(pipe);
+  const spawnedPowerup = pipe.opening || maybeSpawnPowerup(pipe);
   if (!spawnedPowerup) {
     maybeSpawnEchoCrystal(pipe);
   }
@@ -2314,6 +2316,14 @@ function spawnPipe(x = canvas.width, opening = false) {
       coins.push({
         x: x + FB_PIPE_W / 2 - (2 - i) * 36,
         y: gapY + gapH * (0.37 - i * 0.085),
+        r: COIN_SIZE, risky: i === 2, spin: i, pulse: i
+      });
+    }
+  } else if (secondOpening) {
+    for (let i = 0; i < 3; i++) {
+      coins.push({
+        x: x + FB_PIPE_W / 2 - (2 - i) * 36,
+        y: gapY + gapH * (0.63 + i * 0.085),
         r: COIN_SIZE, risky: i === 2, spin: i, pulse: i
       });
     }
@@ -3715,6 +3725,16 @@ function drawPipes() {
     ctx.moveTo(p.x + 8, bottomY);
     ctx.lineTo(p.x + FB_PIPE_W - 8, bottomY);
     ctx.stroke();
+    if (p.opening && !p.passed) {
+      const center = p.gapY + p.gapH / 2;
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#cbf6de";
+      ctx.setLineDash([8, 7]);
+      ctx.beginPath();
+      ctx.moveTo(p.x - 30, center);
+      ctx.lineTo(p.x + FB_PIPE_W + 12, center);
+      ctx.stroke();
+    }
     ctx.restore();
   });
 }

@@ -1742,6 +1742,16 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     ctx.fillStyle = "rgba(0,0,0,0.18)";
     ctx.fillRect(0, 0, Math.max(0, state.wallLeft - 8), canvas.height);
     ctx.fillRect(canvas.width - Math.max(0, state.wallRight - 8), 0, Math.max(0, state.wallRight - 8), canvas.height);
+    if (state.wallState !== "idle") {
+      const edge = safeBounds();
+      const x = state.wallSide < 0 ? edge.left : edge.right;
+      ctx.save();
+      ctx.fillStyle = "#230911";
+      ctx.fillRect(x - 5, 0, 10, canvas.height);
+      ctx.fillStyle = state.wallState === "closing" ? "#ffcf86" : "#e98588";
+      ctx.fillRect(x - 2, 0, 4, canvas.height);
+      ctx.restore();
+    }
   }
 
   function draw() {
@@ -1901,6 +1911,14 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     }
 
     if (state.heatWarnLevel > 0 || state.heatPulse > 0 || state.overheated > 0) {
+      ctx.save();
+      const x = player.x - 24;
+      const y = player.y + player.h / 2 + 9;
+      ctx.fillStyle = "#1a1018";
+      ctx.fillRect(x - 2, y - 2, 52, 10);
+      ctx.fillStyle = state.overheated > 0 ? "#ff745c" : "#ffe09a";
+      ctx.fillRect(x, y, 48 * state.heat / 100, 6);
+      ctx.restore();
       const heatAlpha = window.ArcadeUX.flashesReduced() ? 0 : Math.min(0.42, (state.heat / 100) * 0.28 + (state.heatPulse / 80) * 0.18 + (state.overheated > 0 ? 0.16 : 0));
       ctx.save();
       ctx.globalCompositeOperation = "screen";

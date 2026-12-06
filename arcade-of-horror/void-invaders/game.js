@@ -1390,6 +1390,7 @@ window.ArcadeUX.musicTrack(backgroundMusic, { volume: () => MUSIC_VOLUME, muted:
 function updateAudioButtons() {
   const soundText = `Sound: ${soundEnabled ? "On" : "Off"}`;
   const autofireText = `Autofire: ${autofireEnabled ? "On" : "Off"}`;
+  const dragText = `Drag + autofire: ${autofireEnabled ? "On" : "Off"}`;
 
   if (soundToggleBtn) soundToggleBtn.textContent = soundText;
   if (pauseSoundToggleBtn) pauseSoundToggleBtn.textContent = soundText;
@@ -1397,7 +1398,7 @@ function updateAudioButtons() {
     if (control) window.ArcadeUX.musicToggle(control, musicEnabled);
   }
   for (const control of [autofireToggleBtn, pauseAutofireToggleBtn, hudAutofireToggleBtn]) {
-    control.textContent = autofireText;
+    control.textContent = navigator.maxTouchPoints > 0 ? dragText : autofireText;
     control.setAttribute("aria-pressed", String(autofireEnabled));
   }
   if (soundToggleBtn) soundToggleBtn.setAttribute("aria-pressed", String(soundEnabled));
@@ -2629,6 +2630,11 @@ function renderUpgradeDock() {
       ? `Next: Rift Encounter ${v_pendingNextLevel}`
       : `Next: Level ${v_pendingNextLevel}`;
   dockSummaryEl.textContent = `${v_salvage} salvage · Hull ${lives}/${v_maxLives} · ${destination}${streak}`;
+  const starter = !v_endlessMode && v_pendingNextLevel === 2;
+  document.getElementById("dock-title").textContent = starter ? "SALVAGE OUTPOST" : "UPGRADE DOCK";
+  dockRepairBtn.parentElement.hidden = starter;
+  startBonusRaidBtn.hidden = starter;
+  leaveDockBtn.textContent = starter ? "Next Sector" : "Skip Raid / Next Sector";
   upgradeOffersEl.innerHTML = "";
 
   if (dockRepairBtn) {
@@ -2704,7 +2710,9 @@ function openUpgradeDock(nextLevel) {
   gameState = "dock";
   v_pendingNextLevel = nextLevel;
   v_dockRerolls = 0;
-  v_dockOffers = chooseDockOffers();
+  const starter = !v_endlessMode && nextLevel === 2;
+  v_dockOffers = starter ? UPGRADE_DEFS.filter(({ id }) => id === "cycle" || id === "magnet") : chooseDockOffers();
+  if (starter) v_salvage = Math.max(v_salvage, ...v_dockOffers.map(getUpgradeCost));
   keys = {};
   resetMobileInput();
   updateMobileControlVisibility();
@@ -2734,7 +2742,8 @@ function purchaseUpgrade(upgradeId) {
   updateUI();
   checkTrophies();
   playSound("power");
-  renderUpgradeDock();
+  if (!v_endlessMode && v_pendingNextLevel === 2) launchNextSector();
+  else renderUpgradeDock();
 }
 
 function purchaseDockRepair() {
@@ -4198,10 +4207,13 @@ function updateEnemyShooting() {
     return;
   }
 
+  const lessonType = !v_endlessMode && v_level === 1 ? "crawler" : !v_endlessMode && v_level === 2 ? "orb" : null;
+  const lessonShooters = lessonType && v_enemies.filter(enemy => enemy.type === lessonType);
   const aces = v_enemies.filter(enemy => enemy.elite);
+  const formationShooters = lessonShooters?.length ? lessonShooters : v_enemies;
   const shooter = aces.length && Math.random() < 0.38
     ? aces[Math.floor(Math.random() * aces.length)]
-    : v_enemies[Math.floor(Math.random() * v_enemies.length)];
+    : formationShooters[Math.floor(Math.random() * formationShooters.length)];
   const stormMultiplier = v_anomaly && v_anomaly.id === "storm" ? 1.22 : 1;
   const speed = (3.4 + difficultyLevel * 0.26) * stormMultiplier;
 
@@ -4210,7 +4222,8 @@ function updateEnemyShooting() {
     return;
   }
 
-  if (shooter.type === "orb") {
+  const shotType = lessonType || shooter.type;
+  if (shotType === "orb") {
     const aim = clamp((v_player.x - shooter.x) / 120, -2.2, 2.2);
 
     v_enemyBullets.push({
@@ -4222,7 +4235,7 @@ function updateEnemyShooting() {
     });
   }
 
-  if (shooter.type === "squid") {
+  if (shotType === "squid") {
     const spread = getDifficultyLevel() >= 3 ? [-1.4, 0, 1.4] : [-0.9, 0.9];
 
     spread.forEach(vx => {
@@ -4236,7 +4249,7 @@ function updateEnemyShooting() {
     });
   }
 
-  if (shooter.type === "crawler") {
+  if (shotType === "crawler") {
     v_enemyBullets.push({
       x: shooter.x,
       y: shooter.y + 14,
@@ -4690,7 +4703,7 @@ function checkWaveClear() {
 
     const campaignComplete = v_level >= FINAL_LEVEL && !v_endlessMode;
 
-    if (shouldOpenUpgradeDock(v_level)) {
+    if (shouldOpenUpgradeDock(v_level) || (!v_endlessMode && v_level === 1)) {
       v_campaignClearAfterDock = campaignComplete;
       openUpgradeDock(v_level + 1);
       return;
@@ -6113,6 +6126,8 @@ function drawWaveBanner() {
   else if (v_level >= 8) sub = "THE VOID IS SPEEDING UP";
   else if (v_level >= 5) sub = "ORBS AIM, CRAWLERS HIT HARD";
   else if (v_level >= 3) sub = "SQUIDS FIRE SPREAD SHOTS";
+  else if (v_level === 2) sub = "ORBS AIM AT YOUR SHIP";
+  else sub = "DODGE THE CRAWLERS' STRAIGHT SHOTS";
 
   ctx.fillText(sub, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 32);
   ctx.globalAlpha = 1;

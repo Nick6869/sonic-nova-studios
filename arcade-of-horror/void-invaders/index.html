@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="style.css?v=38" />
   <link rel="stylesheet" href="../app-assets/leaderboard.css?v=2" />
   <link rel="stylesheet" href="../app-assets/daily-rewards.css" />
-  <link rel="stylesheet" href="../app-assets/arcade-ux.css?v=8" />
+  <link rel="stylesheet" href="../app-assets/arcade-ux.css?v=9" />
 </head>
 
 <body>
@@ -96,9 +96,13 @@
     <p id="pickup-notice" class="pickup-notice" role="status"></p>
 
     <div id="mobile-controls" class="mobile-controls" aria-label="Mobile controls">
-      <button id="touch-left" class="touch-btn" type="button" aria-label="Move left">&lt;</button>
-      <button id="touch-fire" class="touch-btn fire-btn" type="button" aria-label="Fire">FIRE</button>
-      <button id="touch-right" class="touch-btn" type="button" aria-label="Move right">&gt;</button>
+      <div class="aoh-move-buttons" aria-label="Movement">
+        <button id="touch-left" class="touch-btn" type="button" aria-label="Move left">&lt;</button>
+        <button id="touch-right" class="touch-btn" type="button" aria-label="Move right">&gt;</button>
+      </div>
+      <div class="aoh-action-buttons" aria-label="Actions">
+        <button id="touch-fire" class="touch-btn fire-btn" type="button" aria-label="Fire">Fire</button>
+      </div>
     </div>
 
     <p class="hint">Move: Left/Right or A/D &nbsp;&nbsp; Focus: Hold Shift for graze bonuses &nbsp;&nbsp; Shoot: Space/J or Autofire &nbsp;&nbsp; Pause: P</p>
@@ -155,7 +159,7 @@
   <script src="../app-assets/daily-rewards.js?v=2"></script>
   <script src="../app-assets/mobile-runtime.js?v=2"></script>
   <script src="../app-assets/save-data.js?v=3"></script>
-  <script src="../app-assets/arcade-ux.js?v=8"></script>
-  <script src="game.js?v=41" defer></script>
+  <script src="../app-assets/arcade-ux.js?v=9"></script>
+  <script src="game.js?v=42" defer></script>
 </body>
 </html>

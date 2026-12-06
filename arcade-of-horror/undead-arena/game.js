@@ -145,7 +145,7 @@ const zombieTypes = [
 ];
 
 const levelPlans = [
-  { name: "Hospital", background: "level1", target: 12, spawnRate: 58, obstacleCount: 24, spawnBonus: 0, runnerChance: 0.22, bruteChance: 0, spitterChance: 0, bloaterChance: 0, bossHp: 7, bossSpeed: 0.58, bossShots: false, barrelChance: 0.14, tint: "rgba(7, 18, 20, 0.10)", fog: "rgba(184, 230, 255, 0.04)" },
+  { name: "Hospital", background: "level1", target: 9, spawnRate: 58, obstacleCount: 24, spawnBonus: 0, runnerChance: 0.22, bruteChance: 0, spitterChance: 0, bloaterChance: 0, bossHp: 7, bossSpeed: 0.58, bossShots: false, barrelChance: 0.14, tint: "rgba(7, 18, 20, 0.10)", fog: "rgba(184, 230, 255, 0.04)" },
   { name: "Outside Hospital", background: "level2", target: 16, spawnRate: 50, obstacleCount: 29, spawnBonus: 3, runnerChance: 0.34, bruteChance: 0.10, spitterChance: 0, bloaterChance: 0, bossHp: 10, bossSpeed: 0.66, bossShots: false, barrelChance: 0.18, tint: "rgba(12, 28, 16, 0.12)", fog: "rgba(93, 178, 94, 0.055)" },
   { name: "Carnival", background: "level3", target: 20, spawnRate: 42, obstacleCount: 34, spawnBonus: 6, runnerChance: 0.38, bruteChance: 0.18, spitterChance: 0.10, bloaterChance: 0.04, bossHp: 14, bossSpeed: 0.72, bossShots: true, barrelChance: 0.22, tint: "rgba(62, 10, 28, 0.16)", fog: "rgba(255, 92, 92, 0.065)" },
   { name: "Woods", background: "level4", target: 25, spawnRate: 34, obstacleCount: 40, spawnBonus: 9, runnerChance: 0.40, bruteChance: 0.24, spitterChance: 0.16, bloaterChance: 0.08, bossHp: 19, bossSpeed: 0.78, bossShots: true, barrelChance: 0.24, tint: "rgba(10, 26, 13, 0.18)", fog: "rgba(141, 190, 130, 0.055)" },
@@ -460,6 +460,7 @@ function updateAssistButtons() {
   if (document.body.classList.contains("aoh-arena-simple") !== simple) {
     document.body.classList.toggle("aoh-arena-simple", simple);
   }
+  document.body.classList.toggle("aoh-arena-assisted", autoAimEnabled && !fullTouchControls);
   for (const button of touchModeButtons) button.setAttribute("aria-pressed", String(fullTouchControls));
 }
 
@@ -703,10 +704,12 @@ function returnToGameTitle() {
   window.ArcadeUX.focusPlay();
 }
 
-function showOpeningTouchHint() {
-  if (!document.body.classList.contains("aoh-touch") || !document.body.classList.contains("aoh-arena-simple")) return;
-  z_waveBanner = "Move · Hold Fire · Dash";
-  z_waveBannerTimer = 240;
+function setupOpeningWave() {
+  for (const offset of [-70, 70]) {
+    spawnZombie(zombieTypes[0], { x: z_player.x + offset, y: z_player.y - 132 });
+  }
+  z_waveBanner = document.body.classList.contains("aoh-touch") ? "Hold Fire · Dash through the gap" : "Shift / E · Dash through the gap";
+  z_waveBannerTimer = 200;
 }
 
 function startRun() {
@@ -717,7 +720,7 @@ function startRun() {
   titleScreen.setAttribute("aria-hidden", "true");
   keys = {};
   initAudio();
-  showOpeningTouchHint();
+  setupOpeningWave();
   applyDailyArenaBoost();
   updateActionButtons();
 }
@@ -1634,7 +1637,7 @@ function drawPickups() {
   for (const p of z_pickups) {
     if (!p || !isOnScreen(p.x - 16, p.y - 16, 32, 32)) continue;
     const y = p.y + Math.round(Math.sin(p.bob) * 2);
-    window.ArcadeUX.drawMarker(ctx, p.x, y, 23, p.kind === "med" ? "#a7f1ad" : "#ffd789");
+    window.ArcadeUX.drawMarker(ctx, p.x, y, 26, p.kind === "med" ? "#a7f1ad" : "#ffd789");
     if (p.kind === "ammo") {
       pixelRect(p.x - 10, y - 10, 20, 20, "#7b572b");
       pixelRect(p.x - 6, y - 6, 12, 12, "#d6b25e");
@@ -1668,7 +1671,7 @@ function drawZombies() {
     if (!z || !isOnScreen(z.x - z.size, z.y - z.size, z.size * 2, z.size * 2)) continue;
     const s = z.size;
     const flash = z.hitFlash > 0;
-    window.ArcadeUX.drawMarker(ctx, z.x, z.y, s * 0.55, "#ed8c78");
+    window.ArcadeUX.drawMarker(ctx, z.x, z.y, s * 0.65, z.ranged ? "#d9b3ff" : "#ffa992");
     drawZombieTelegraph(z);
     drawZombieSilhouette(z);
     if (spriteReady(z.sprite)) {
@@ -1699,14 +1702,18 @@ function drawZombies() {
 function drawZombieTelegraph(z) {
   if (!z.telegraphTimer || z.telegraphTimer <= 0) return;
   const reach = z.type === "boss" ? 330 : 250;
-  const width = z.type === "boss" ? 18 : 10;
-  const pulse = 0.35 + Math.sin(z.telegraphTimer * 0.65) * 0.15;
+  const width = z.type === "boss" ? 20 : 13;
   ctx.save();
   ctx.translate(z.x, z.y);
   ctx.rotate(z.telegraphAngle);
-  ctx.globalAlpha = pulse;
-  ctx.fillStyle = z.type === "boss" ? "#f49c48" : "#79ff69";
+  ctx.fillStyle = "#17111c";
+  ctx.fillRect(10, -width / 2 - 3, reach + 4, width + 6);
+  ctx.fillStyle = z.type === "boss" ? "#ffbd6d" : "#d9adff";
+  ctx.globalAlpha = 0.72;
   ctx.fillRect(12, -width / 2, reach, width);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#fff0d7";
+  ctx.fillRect(12, -1.5, reach, 3);
   ctx.restore();
 }
 
@@ -1821,11 +1828,11 @@ function drawEnemyShots() {
   ctx.globalCompositeOperation = "screen";
   for (const shot of z_enemyShots) {
     if (!shot || !isOnScreen(shot.x - 10, shot.y - 10, 20, 20)) continue;
-    ctx.fillStyle = "#79ff69";
+    ctx.fillStyle = "#b5ff9d";
     ctx.shadowColor = "rgba(121, 255, 105, 0.8)";
     ctx.shadowBlur = 12;
     ctx.beginPath();
-    ctx.arc(shot.x, shot.y, 5, 0, Math.PI * 2);
+    ctx.arc(shot.x, shot.y, 7, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -2100,7 +2107,7 @@ function hardReset() {
   titleScreen.setAttribute("aria-hidden", "true");
   initZombie();
   arenaMusic.restart();
-  showOpeningTouchHint();
+  setupOpeningWave();
   applyDailyArenaBoost();
   loop();
 }

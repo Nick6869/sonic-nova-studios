@@ -567,6 +567,7 @@ let seals;
 let ritualIndex;
 let ritualProgress;
 let runStartedAt;
+let awaitingDirection = false;
 let suspendedAt;
 let runPausedDuration;
 let mutations;
@@ -860,6 +861,7 @@ function syncMenu() {
 function resetGame(startDirectionName = "right") {
   window.ArcadeUX.clearResult();
   previousSnakeBest = highScore;
+  awaitingDirection = false;
   const center = Math.floor(GRID_SIZE / 2);
   const startDirection = directionFromName(startDirectionName);
 
@@ -929,18 +931,11 @@ function resetGame(startDirectionName = "right") {
   updateHud();
 }
 
-function startGame(startDirectionName = "right") {
+function startGame(startDirectionName) {
   prepareRunFlavor();
   resetGame(startDirectionName);
-  const dailyBoost = window.ArcadeDailyRewards?.consumeBoost("horror-snake", boost => boost.id !== "dread" || !isClassicMode());
-  if (dailyBoost?.id === "armor") armorCharges += dailyBoost.amount;
-  if (dailyBoost?.id === "coil") coilCharges += dailyBoost.amount;
-  if (dailyBoost?.id === "dread") dread += dailyBoost.amount;
-  applyDeveloperModeLoadout(performance.now());
-  runStartedAt = performance.now();
-  createObstacles();
+  awaitingDirection = !startDirectionName;
   gameState = "running";
-  scheduleNextEvent(performance.now());
   overlayTitle.textContent = GAME_TITLE;
   overlayText.textContent = "";
   startBtn.textContent = "Start Run";
@@ -950,8 +945,24 @@ function startGame(startDirectionName = "right") {
   setTitleScreenActive(false);
   setOverlayHidden(true);
   syncMenu();
+  if (!awaitingDirection) beginMoving();
+}
+
+function beginMoving() {
+  awaitingDirection = false;
+  const now = performance.now();
+  const dailyBoost = window.ArcadeDailyRewards?.consumeBoost("horror-snake", boost => boost.id !== "dread" || !isClassicMode());
+  if (dailyBoost?.id === "armor") armorCharges += dailyBoost.amount;
+  if (dailyBoost?.id === "coil") coilCharges += dailyBoost.amount;
+  if (dailyBoost?.id === "dread") dread += dailyBoost.amount;
+  applyDeveloperModeLoadout(now);
+  runStartedAt = lastFrameTime = now;
+  runPausedDuration = 0;
+  createObstacles();
+  scheduleNextEvent(now);
+  updateHud();
   playSound("start");
-  if (dailyBoost) showEventMessage(`Daily Offering: ${dailyBoost.label}`, performance.now());
+  if (dailyBoost) showEventMessage(`Daily Offering: ${dailyBoost.label}`, now);
 }
 
 function applyDeveloperModeLoadout(now) {
@@ -1397,6 +1408,14 @@ function queueDirection(dir) {
   if (gameState !== "running") return;
 
   const newDirection = directionFromName(dir);
+  if (awaitingDirection) {
+    const head = snake[0];
+    snake = snake.map((_, i) => ({ x: head.x - newDirection.x * i, y: head.y - newDirection.y * i }));
+    direction = pendingDirection = newDirection;
+    if (snake.some(part => part.x === food.x && part.y === food.y)) food = createFood();
+    beginMoving();
+    return;
+  }
   const lastQueued = inputQueue.length > 0 ? inputQueue[inputQueue.length - 1] : pendingDirection;
 
   if (isReverse(newDirection, lastQueued)) return;
@@ -1422,7 +1441,7 @@ function gameLoop(time) {
   const delta = time - lastFrameTime;
   lastFrameTime = time;
 
-  if (gameState === "running") {
+  if (gameState === "running" && !awaitingDirection) {
     moveAccumulator += delta;
 
     const speed = getCurrentSpeed();
@@ -2764,7 +2783,7 @@ function draw(time) {
   drawPhaseMeter(time);
   drawStageBanner(time);
 
-  if (gameState === "ready") {
+  if (awaitingDirection && gameState === "running") {
     drawStartHint(time);
   }
 
@@ -3549,7 +3568,9 @@ function drawSnake(time) {
     const shade = Math.max(0.35, 1 - i * 0.018);
 
     if (isHead) {
-      window.ArcadeUX.drawMarker(ctx, x + TILE / 2, y + TILE / 2, TILE * 0.5, "#9ef6ff");
+      ctx.fillStyle = "#133f43";
+      ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
+      window.ArcadeUX.drawMarker(ctx, x + TILE / 2, y + TILE / 2, TILE * 0.57, "#c4fcff");
       if (canDrawSprites) {
         drawSnakeHeadSprite(x, y, phasing);
       } else {
@@ -4240,17 +4261,20 @@ function drawStageBanner(time) {
 }
 
 function drawStartHint(time) {
-  const alpha = 0.55 + Math.sin(time * 0.004) * 0.2;
+  const alpha = reducedMotion || window.ArcadeUX.motionReduced() ? 1 : 0.9 + Math.sin(time * 0.004) * 0.1;
 
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = "#f1d8b1";
+  ctx.fillStyle = "#141119";
+  ctx.fillRect(canvas.width / 2 - 192, canvas.height - 77, 384, 46);
+  ctx.fillStyle = "#ffe9c6";
   ctx.font = "700 22px Courier New";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.shadowColor = "rgba(180, 22, 43, 0.8)";
   ctx.shadowBlur = 12;
-  ctx.fillText("ENTER / DIRECTION", canvas.width / 2, canvas.height - 54);
+  const prompt = document.body.classList.contains("aoh-touch") ? "Swipe or tap an arrow" : "Choose a direction to start";
+  ctx.fillText(prompt, canvas.width / 2, canvas.height - 54);
   ctx.restore();
 }
 

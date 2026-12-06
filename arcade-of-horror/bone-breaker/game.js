@@ -973,6 +973,10 @@ function weightedPick(options) {
   return options[options.length - 1].type;
 }
 
+function paddleBounceAngle(relativeHit, speed) {
+  return relativeHit * Math.PI * 0.34 + clamp(speed / 36, -0.18, 0.18);
+}
+
 function setBallAngle(ball, angle) {
   const maxAngle = Math.PI * 0.37;
   const safeAngle = clamp(angle, -maxAngle, maxAngle);
@@ -1918,7 +1922,7 @@ function updateBreaker(dt) {
 
     if ((crossedPaddle || inPaddleY) && inPaddleX && b.vy > 0) {
       const relativeHit = clamp((b.x - (bb_paddle.x + bb_paddle.w / 2)) / (bb_paddle.w / 2), -1, 1);
-      const angle = relativeHit * Math.PI * 0.34 + clamp(paddleVX / 36, -0.18, 0.18);
+      const angle = paddleBounceAngle(relativeHit, paddleVX);
 
       setBallAngle(b, angle);
 
@@ -2429,6 +2433,23 @@ function drawAimGuide() {
   ctx.restore();
 }
 
+function drawPaddleAngles() {
+  ctx.save();
+  ctx.strokeStyle = "rgba(136, 221, 212, 0.75)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([3, 4]);
+  for (const offset of [-0.65, 0.65]) {
+    const x = bb_paddle.x + bb_paddle.w * (1 + offset) / 2;
+    const y = bb_paddle.y - 7;
+    const angle = paddleBounceAngle(offset, 0);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.sin(angle) * 42, y - Math.cos(angle) * 42);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawBreaker() {
   const now = performance.now();
   const theme = getWaveTheme();
@@ -2445,17 +2466,23 @@ function drawBreaker() {
   drawBackground(now);
   drawCleaveEffects();
 
-  bb_bricks.forEach(brick => {
-    if (brick.status === 1) {
-      drawBrick(brick, now);
-    }
-  });
+  const remaining = bb_bricks.filter(brick => brick.status === 1);
+  for (const brick of remaining) drawBrick(brick, now);
+  if (remaining.length === 1 && !isTitleScreen) {
+    const [brick] = remaining;
+    ctx.save();
+    ctx.strokeStyle = "#ffdc91";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(brick.x - 4, brick.y - 4, BB_BRICK_W + 8, BB_BRICK_H + 8);
+    ctx.restore();
+  }
 
   drawPowerups(now);
   drawPaddle();
   drawBalls();
   if (anyBallUnlaunched() && !isGameOver) {
     drawAimGuide();
+    drawPaddleAngles();
   }
   drawParticles();
   drawScorePops();
@@ -2718,7 +2745,10 @@ document.getElementById("soulfire").addEventListener("click", () => {
 let lastTrophyTrigger;
 function openTrophies(trigger) {
   pausedBeforeTrophies = isPaused;
-  if (!isTitleScreen && !isGameOver) setPaused(true);
+  if (!isTitleScreen && !isGameOver) {
+    setPaused(true);
+    pauseMenu.hidden = true;
+  }
   renderTrophies();
   trophyOverlay.classList.remove("hidden");
   trophyOverlay.setAttribute("aria-hidden", "false");
