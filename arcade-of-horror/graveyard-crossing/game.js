@@ -821,7 +821,8 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     return templates.map((lane) => {
       const laneCopy = {
         ...lane,
-        speed: lane.speed * levelSpeed,
+        // Alternate traffic and river directions independently on later nights.
+        speed: lane.speed * levelSpeed * ((lane.kind === "road" ? game.level%4 >= 2 : game.level%4 === 3 || game.level%4 === 0) ? -1 : 1),
         entities: [],
       };
 
@@ -1035,12 +1036,13 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     }
     game.streak += 1;
     addScore(240 + Math.floor(game.time * 5) + game.streak * 60);
-    game.time = Math.min(game.levelTime, game.time + 5);
+    const cleanPair = game.streak % 2 === 0;
+    game.time = Math.min(game.levelTime, game.time + (cleanPair ? 8 : 5));
     pushSealBurst(centerOfCol(graveCol), rowY(0) + CELL / 2);
     haptic(10);
     playSound("seal");
     updateStatusPanel();
-    showMessage(`Grave sealed ${game.graves.size}/5 - moonlight +5`, 1.5);
+    showMessage(`Grave sealed ${game.graves.size}/5 · ${cleanPair ? 'Seal chain +8s' : 'Moonlight +5s'}`, 1.5);
 
     if (game.graves.size >= GRAVE_COLS.length) {
       finishLevel();
@@ -1534,7 +1536,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       const x = col * CELL + CELL / 2;
       const sealed = game.graves.has(col);
       ctx.save();
-      ctx.globalAlpha = sealed ? 0.32 : 0.64;
+      ctx.globalAlpha = sealed ? 0.32 : 1;
       ctx.strokeStyle = sealed ? "rgba(154, 215, 161, 0.55)" : "rgba(242, 207, 138, 0.72)";
       ctx.lineWidth = 2;
       roundedRect(x - 21, y + 4, 42, 41, 8);
@@ -1966,7 +1968,15 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   function drawRoadThreat(entity, lane) {
     const y = rowY(lane.row) + CELL / 2 + 3;
     ctx.save();
-    ctx.strokeStyle = "rgba(255, 187, 142, 0.75)";
+    const dir = lane.speed < 0 ? -1 : 1;
+    const nose = entity.x + (dir > 0 ? entity.width : 0);
+    const beam = ctx.createLinearGradient(nose,y,nose+dir*38,y);
+    beam.addColorStop(0,"#ffda8077"); beam.addColorStop(1,"#ffda8000");
+    ctx.fillStyle=beam;
+    ctx.beginPath();ctx.moveTo(nose,y-10);ctx.lineTo(nose+dir*38,y-21);
+    ctx.lineTo(nose+dir*38,y+21);ctx.lineTo(nose,y+10);ctx.fill();
+    ctx.fillStyle="#fff2a0";ctx.fillRect(nose-2,y-12,4,6);ctx.fillRect(nose-2,y+6,4,6);
+    ctx.strokeStyle = "rgba(255, 187, 142, 0.88)";
     ctx.lineWidth = 2;
     ctx.strokeRect(entity.x, y - 18, entity.width, 36);
     ctx.restore();
@@ -2277,6 +2287,8 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
 
     const x = player.x;
     const y = rowY(player.row) + CELL / 2;
+    ctx.save();ctx.strokeStyle=player.ward?"#ffdf75":"#67fff1";ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(x,y,22,0,TAU);ctx.stroke();ctx.restore();
     window.ArcadeUX.drawMarker(ctx, x, y, 24, "#9ef6ff");
     const flicker = 0.85 + Math.sin(elapsed * 9) * 0.08 + Math.sin(elapsed * 17) * 0.05;
     player.pulse = Math.max(0, player.pulse - 0.08);
@@ -2410,6 +2422,11 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
 
   function drawTimerBar(x, y, width, height) {
     const pct = clamp(game.time / game.levelTime, 0, 1);
+    if (pct < .28 && game.mode==="playing") {
+      ctx.save();ctx.fillStyle="#ffb16c";ctx.font="bold 20px monospace";
+      ctx.textAlign="center";ctx.fillText(Math.ceil(game.time)+"s", x+width/2,y-4);
+      ctx.restore();
+    }
     ctx.fillStyle = "rgba(255,255,255,0.1)";
     roundedRect(x, y, width, height, 4);
     ctx.fill();

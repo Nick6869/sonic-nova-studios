@@ -1328,3 +1328,55 @@ html.is-mobile-runtime .fog {
   filter: none;
   animation: none;
 }
+
+/* V14 · The night shift */
+body:not(.playing){background:radial-gradient(ellipse at 50% 0,#28182d 0,transparent 65%),#090810}
+html body .marquee{background:linear-gradient(93deg,#090912 6%,#130e1bdc 42%,#120a165c),url("hub-assets/mini-background.webp") center 42% / cover;border:1px solid #694154;box-shadow:0 15px 45px #0007,inset 0 0 40px #0008}
+.cabinet-top{background:#090810bd;border-bottom:1px solid #e799642f}
+.hero-title{font:900 clamp(27px,4.8vw,56px)/1.05 Georgia,serif;letter-spacing:-.045em;color:#ffebc7;text-shadow:0 2px #7b182a,0 0 25px #ff503564}
+.hall-champion .marquee{outline:2px solid #ffbc53}
+.hall-champion .hero-title{color:#ffcf6a}
+.hall-tools{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.hall-tools button,#hall button,.hall-launch{border:1px solid #906150;border-radius:6px;background:linear-gradient(#39202b,#1e1420);color:#ffe6c7;padding:9px 14px;min-height:44px;cursor:pointer;font:700 14px/1.2 system-ui}
+.hall-tools button:last-child,#hall .hall-launch{background:linear-gradient(#a42e43,#621b31);border-color:#ed9872}
+.hall-tools button:hover,#hall button:hover{border-color:#ffe2a5;filter:brightness(1.25)}
+#hall{width:min(94vw,530px);max-height:88dvh;overflow:auto;background:radial-gradient(ellipse at top left,#341c2a,#100d19 65%);color:#ffe6c7;border:1px solid #ba805d;border-radius:14px;padding:clamp(14px,3vw,25px);margin:auto;text-align:left;line-height:1.45}
+#hall::backdrop{background:#03020adb}
+#hall h2,#hall h3{margin:10px 0;font-family:Georgia,serif}
+#hall p{color:#e0c5bf;font:14px/1.5 system-ui;margin:12px 0}
+#hall progress{width:100%;accent-color:#f39369}
+#hall .hall-close{float:right;margin-left:5px}
+#hall .hall-row{display:flex;flex-wrap:wrap;justify-content:space-between;width:100%;gap:4px;margin:5px 0;padding:9px 10px;font:14px/1.4 system-ui;background:#150f19;border:1px solid #64424d;border-radius:5px}
+#hall .current{border-color:#ffba76;background:#441926}
+#hall .hall-row span{color:#e6ae86;font-size:13px}
+#hall .hall-launch{width:100%;margin-top:10px}
+.collection-heading h2{font:700 clamp(22px,3vw,29px)/1.2 Georgia,serif;color:#ffe9cb}
+.game-card{background:linear-gradient(158deg,#231b29,#110f1b 67%);box-shadow:0 9px 17px #0007;border:1px solid #503349;isolation:isolate}
+.game-card .card-art{width:100%;height:clamp(160px,17vw,234px);object-fit:contain;background:radial-gradient(ellipse at 50% 80%,color-mix(in srgb,var(--accent) 18%,#0c0910),#06050c);border-bottom:2px solid color-mix(in srgb,var(--accent) 60%,#180e1d)}
+.game-card .card-copy{background:transparent}
+.game-card .card-copy h3{color:#ffebce;font:700 20px/1.2 Georgia,serif}
+.game-card .play-label{color:var(--accent);font-size:12px}
+.game-card:is(:hover,:focus-visible){box-shadow:0 0 23px color-mix(in srgb,var(--accent) 26%,transparent);border-color:var(--accent)}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ html:not(.aoh-reduced-motion) .game-card .card-art{transition:transform .38s ease}
+ html:not(.aoh-reduced-motion) .game-card:hover .card-art{transform:scale(1.045)}
+}
+@media(max-width:760px){
+ .game-card .card-art{height:clamp(128px,38vw,195px)}
+ .game-card .card-copy h3{font-size:16px}
+ .hall-tools button{padding:7px 9px;font-size:12px;flex:1 0 auto}
+ .hero-actions:has(button:not([hidden])){margin-top:8px}
+ .collection{padding-top:14px}
+ .collection-heading{gap:6px}
+}
+
+@media(min-width:761px){
+ .hero .aoh-lobby-tools{position:absolute;top:18px;right:20px;margin:0}
+ .hero-actions:not(:has(>button:not([hidden]))){margin:0;padding:0;min-height:0}
+}
+@media(max-width:760px){
+ .hero .aoh-lobby-tools{margin:0}
+ .hero-actions:has(.aoh-lobby-tools){margin-top:9px}
+ .hero .hall-tools{display:grid;grid-template-columns:1fr 1fr;margin-top:7px}
+ .hero .hall-tools button:first-child{grid-column:1/-1}
+}

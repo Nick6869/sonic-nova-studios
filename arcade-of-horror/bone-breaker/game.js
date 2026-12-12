@@ -1187,6 +1187,14 @@ function getBrickType(row, col, level) {
 }
 
 function shouldPlaceBrick(row, col, rows, pattern) {
+  if(currentVow === "blood" && bb_level <= 3) {
+    const crypt = [
+      ["11011011","11111111","01100110"],
+      ["00111100","01111110","11011011","11100111"],
+      ["01111110","11011011","11011011","01111110","00111100"]
+    ];
+    return crypt[bb_level-1]?.[row]?.[col] !== "0";
+  }
   if (pattern === "steps") return !(row === rows - 1 && (col < 2 || col > 5));
   if (pattern === "windows") return !(row > 0 && row < rows - 1 && (col === 2 || col === 5));
   if (pattern === "diamond") return row < 2 || (col >= row - 1 && col <= BB_COLS - row);
@@ -1925,7 +1933,16 @@ function updateBreaker(dt) {
       const angle = paddleBounceAngle(relativeHit, paddleVX);
 
       setBallAngle(b, angle);
-
+      // A deliberate center return can finish a stubborn last brick.
+      const survivors = bb_bricks.filter(brick => brick.status === 1);
+      if (survivors.length === 1 && Math.abs(relativeHit) < .24) {
+        const last = survivors[0];
+        const dx = last.x + BB_BRICK_W / 2 - b.x;
+        const dy = last.y + BB_BRICK_H / 2 - b.y;
+        const speed = Math.hypot(b.vx,b.vy) / Math.max(1,Math.hypot(dx,dy));
+        b.vx=dx*speed; b.vy=dy*speed;
+        addScorePop(b.x,b.y-22,"LOCK ON","#a6fff7");
+      }
       b.y = bb_paddle.y - b.r - 1;
       comboTimer = Math.max(comboTimer, 450);
       addParticles(b.x, b.y, "#f0c36a", 4);
@@ -2311,7 +2328,7 @@ function drawBalls() {
     const trail = b.trail || [];
     const ballColor = ritualTimer > 0 ? "#ff7686" : slowTimer > 0 ? "#b8ffd3" : "#f2edf8";
     trail.forEach((t, index) => {
-      ctx.globalAlpha = (t.life / 180) * (index + 1) / trail.length * 0.36;
+      ctx.globalAlpha = (t.life / 180) * (index + 1) / trail.length * 0.58;
       ctx.fillStyle = ballColor;
       ctx.beginPath();
       ctx.arc(t.x, t.y, b.r * 0.8, 0, Math.PI * 2);
@@ -2471,6 +2488,10 @@ function drawBreaker() {
   if (remaining.length === 1 && !isTitleScreen) {
     const [brick] = remaining;
     ctx.save();
+    ctx.fillStyle="#9effee";
+    ctx.fillRect(bb_paddle.x+bb_paddle.w*.38,bb_paddle.y-7,bb_paddle.w*.24,4);
+    ctx.font="bold 16px monospace";ctx.textAlign="center";
+    ctx.fillText("CENTER RETURN · LOCK ON",canvas.width/2,canvas.height-9);
     ctx.strokeStyle = "#ffdc91";
     ctx.lineWidth = 3;
     ctx.strokeRect(brick.x - 4, brick.y - 4, BB_BRICK_W + 8, BB_BRICK_H + 8);

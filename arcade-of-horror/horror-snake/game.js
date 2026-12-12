@@ -1367,7 +1367,7 @@ function handlePointerUp(event) {
   const deltaY = event.clientY - touchStart.y;
   const distance = Math.hypot(deltaX, deltaY);
 
-  if (distance >= 24) {
+  if (distance >= (document.documentElement.classList.contains("aoh-short-swipe") ? 12 : 24)) {
     queueDirectionFromDelta(deltaX, deltaY);
   } else {
     queueDirectionFromTap(event.clientX, event.clientY);
@@ -2135,7 +2135,9 @@ function getAdjacentCells(cell) {
 
 function updateStreak(now) {
   streak = comboExpiresAt && now <= comboExpiresAt ? streak + 1 : 1;
-  comboExpiresAt = now + getComboWindow();
+  const surge = streak % 4 === 0;
+  comboExpiresAt = now + getComboWindow() + (surge ? 1500 : 0);
+  if(surge) spawnFloater(snake[0], "CHAIN +1.5s", "#c1ff88", now);
 }
 
 function maybeSpawnRelic(now) {
@@ -3104,9 +3106,10 @@ function drawNextMoveWarning(time) {
   if (gameState !== "running" || !snake || snake.length === 0) return;
 
   const head = snake[0];
+  const nextDirection = inputQueue[0] || direction;
   const rawNext = {
-    x: head.x + direction.x,
-    y: head.y + direction.y
+    x: head.x + nextDirection.x,
+    y: head.y + nextDirection.y
   };
   const phasing = isPhaseActive(time);
   const wrapped = phasing && hitWall(rawNext);
@@ -3563,6 +3566,12 @@ function drawSnake(time) {
     const part = snake[i];
     const x = part.x * TILE;
     const y = part.y * TILE;
+    ctx.save();
+    ctx.fillStyle = phasing ? "#51efff55" : "#bbd75442";
+    ctx.beginPath();ctx.arc(x+TILE/2,y+TILE/2,TILE*.48,0,Math.PI*2);ctx.fill();
+    ctx.lineWidth = i===0 ? 3 : 1.5;
+    ctx.strokeStyle = i===0 ? "#88faff" : i%3===0 ? "#fce582" : "#b6cd6d";
+    ctx.stroke();ctx.restore();
     const isHead = i === 0;
     const isSecondHead = hasMutation("second-head") && i === snake.length - 1;
     const shade = Math.max(0.35, 1 - i * 0.018);
@@ -3595,6 +3604,10 @@ function drawSnake(time) {
       drawSecondHead(x, y, time, phasing, canDrawSprites);
     } else if (canDrawSprites) {
       drawSnakeSpriteSegment(i, x, y, phasing);
+      ctx.save();
+      ctx.fillStyle = i%3===0 ? "#ffe894" : "#d7f77f";
+      ctx.fillRect(x+TILE*.43,y+TILE*.43,TILE*.14,TILE*.14);
+      ctx.restore();
     } else {
       drawSnakeBody(x, y, shade, i, phasing);
     }

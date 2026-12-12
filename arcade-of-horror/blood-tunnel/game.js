@@ -1274,6 +1274,12 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       if (!hazard.near && dist < hazard.r + 48 && dist > hazard.r + 26) {
         hazard.near = true;
         run.nearMisses += 1;
+        if (run.nearMisses % 3 === 0) {
+          state.heat = Math.max(0,state.heat-30);
+          state.overheated = Math.max(0,state.overheated-45);
+          player.dashCooldown = 0;
+          addFloat(px,py-78,"GRAZE · VENT + DASH","#9fffea");
+        }
         run.combo = Math.min(9, run.combo + 0.25);
         addScore(5 + upgradeLevel("nearSense") * 2);
       }
@@ -1762,6 +1768,19 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     ctx.clearRect(-20, -20, canvas.width + 40, canvas.height + 40);
     drawBackground();
     drawWalls();
+    if (!REDUCED_MOTION && mode==="playing") {
+      ctx.save();
+      ctx.strokeStyle=player.dash>0?"#ffcc8277":"#f781713d";
+      ctx.lineWidth=2;
+      for(let i=0;i<20;i++) {
+        const v=((i*67+run.depth*2.4)%canvas.height)/canvas.height;
+        const sign=i%2?-1:1;
+        const x=canvas.width/2+sign*canvas.width*(.27+v*.15+(i%4)*.016);
+        ctx.beginPath();ctx.moveTo(x,v*canvas.height);
+        ctx.lineTo(x+sign*4,v*canvas.height+(player.dash>0?58:14));ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     for (const pickup of state.pickups) {
       const size = 48 + Math.sin(pickup.pulse) * 4;
@@ -1791,6 +1810,8 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     }
 
     for (const hazard of state.hazards) {
+      ctx.save();ctx.strokeStyle=hazard.near?"#ffba5b":"#ff9077";ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(hazard.x,hazard.y,hazard.r,0,Math.PI*2);ctx.stroke();ctx.restore();
       drawImage(hazard.kind, hazard.x, hazard.y, hazard.w, hazard.h, hazard.rot);
       if (hazard.armored || hazard.charger || hazard.slicer || hazard.leech) {
         ctx.strokeStyle = hazard.leech ? "rgba(255,130,180,0.68)" : hazard.armored ? "rgba(255,225,225,0.55)" : hazard.slicer ? "rgba(255,180,70,0.55)" : "rgba(255,80,80,0.45)";
@@ -1890,6 +1911,12 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     ctx.restore();
 
     const alpha = player.invuln > 0 && Math.floor(player.invuln / 7) % 2 === 0 ? 0.55 : 1;
+    ctx.save();
+    const gaugeY=player.y+player.w*.65+5;
+    ctx.fillStyle="#150a16";ctx.fillRect(player.x-27,gaugeY-1,54,7);
+    ctx.fillStyle=state.overheated>0?"#ff4545":state.heat>70?"#ffd356":"#7cf2ff";
+    ctx.fillRect(player.x-26,gaugeY,52*Math.min(1,state.heat/100),5);
+    ctx.restore();
     window.ArcadeUX.drawMarker(ctx, player.x, player.y, player.w * 0.6, "#9ef6ff");
     drawImage("player", player.x, player.y, player.w + (player.dash > 0 ? 14 : 0), player.h, player.vx * 0.025, alpha);
     if (player.shield > 0) {

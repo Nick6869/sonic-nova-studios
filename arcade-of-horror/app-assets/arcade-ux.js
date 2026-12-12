@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const key = "aoh:preferences:v1";
-  const defaults = { effects: true, music: true, vibration: true, reduceMotion: false, reduceFlashes: false, largeButtons: false, swapSides: false, volume: 1, effectsVolume: 1, musicVolume: 1 };
+  const defaults = { effects: true, music: true, vibration: true, reduceMotion: false, reduceFlashes: false, shortSwipe: false, hidePad: false, dimControls: false, vivid: false, largeButtons: false, swapSides: false, volume: 1, effectsVolume: 1, musicVolume: 1 };
   const volumeFields = [["volume", "Master volume"], ["musicVolume", "Music volume"], ["effectsVolume", "Effects volume"]];
   const systemMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   function readPreferences() {
@@ -25,6 +25,10 @@
     document.documentElement.classList.toggle("aoh-reduced-motion", motionReduced());
     document.documentElement.classList.toggle("aoh-large-buttons", preferences.largeButtons);
     document.documentElement.classList.toggle("aoh-swap-sides", preferences.swapSides);
+    document.documentElement.classList.toggle("aoh-short-swipe", preferences.shortSwipe);
+    document.documentElement.classList.toggle("aoh-no-pad", preferences.hidePad);
+    document.documentElement.classList.toggle("aoh-dim", preferences.dimControls);
+    document.documentElement.classList.toggle("aoh-vivid", preferences.vivid);
     for (const [gain, base] of gains) gain.gain.value = effectsVolume(base());
     for (const [track, options] of media) {
       track.volume = musicVolume(options.volume());
@@ -377,6 +381,17 @@
     openDialog("How to play " + game.name);
     const back = button("Back", closeDialog);
     content.append(back);
+    const tip = {
+      "hell-climb": "Aim for the center stripe. Every fourth perfect landing pays souls, with larger payouts at eight and sixteen.",
+      "flappy-bat": "Follow the bell-tower steps and the catacomb dips. Three daring moves in a row earn bonus coins.",
+      "void-invaders": "Watch the front rank for staggered formations. Every eighth kill in a chain earns extra salvage and surge.",
+      "bone-breaker": "When one brick remains, return the ball on the glowing center strip to lock on. Blood Moon changes the first three boards.",
+      "blood-tunnel": "Graze three hazards to vent heat and reset Dash. Watch the heat gauge below your ship.",
+      "undead-arena": "Follow edge arrows to spot incoming enemies. Five quick kills restore Dash and trigger a burst of Overdrive.",
+      "horror-snake": "Haunted runs give you 1.5 extra seconds every fourth pickup in a chain. Short swipes are available in Settings.",
+      "graveyard-crossing": "Seal two graves in a row for an eight-second refill on the second. Check headlights and river currents each night."
+};
+    content.append(element("p",tip[gameId],"hall-earned"));
     for (const [heading, copy] of game.steps) {
       content.append(element("h3", heading), element("p", copy));
     }
@@ -483,7 +498,8 @@
     content.append(element("p", "These preferences apply to all eight cabinets. Each game's own sound and control options still apply."));
     const status = element("p", "", "aoh-status"); status.setAttribute("role", "status");
     const fields = [["effects", "Sound effects"], ["music", "Music"], ["vibration", "Vibration"], ["reduceMotion", "Reduced motion"], ["reduceFlashes", "Reduced flashes"]];
-    fields.push(["largeButtons", "Large touch buttons"]);
+    if(!game || gameId === "horror-snake") fields.push(["shortSwipe","Serpent Sin · Short swipes"],["hidePad","Serpent Sin · Swipe only"]);
+    fields.push(["largeButtons", "Large touch buttons"], ["dimControls","Translucent touch buttons"], ["vivid","High contrast playfield"]);
     if (!game || ["bone-breaker", "void-invaders", "blood-tunnel", "undead-arena", "hell-climb"].includes(gameId)) fields.push(["swapSides", "Actions on the left"]);
     for (const [name, title] of fields) {
       const label = element("label", title), input = element("input");
@@ -654,6 +670,7 @@
     const [mount, retry, legacy] = resultLayouts[gameId];
     const panel = document.querySelector(mount);
     if (!panel) return;
+    const repeated = !!panel.querySelector(".aoh-run-result");
     clearResult();
     const current = Math.floor(value);
     const previous = Math.floor(best);
@@ -670,6 +687,9 @@
     target.append(element("strong", "Next goal"), document.createTextNode(recommended?.dataset.aohGoalText || goal));
     result.append(element("p", reason, "aoh-result-reason"), metrics);
     if (comparison) result.append(element("p", comparison));
+    if (!repeated) {
+      try { window.parent.arcadeHall?.finish(gameId,current,result); } catch {}
+    }
     result.append(target);
     const tryAgain = panel.querySelector(retry);
     if (tryAgain) {
@@ -778,6 +798,8 @@
     let scheduled = false;
     let pauseSeen = false;
     const pauseActions = document.querySelector(pausePanels[gameId]);
+    const legend = element("aside", undefined, "hall-legend");
+    document.body.append(legend);
     const keyHint = element("p", "", "aoh-key-hint");
     pauseActions.append(keyHint);
     const setClass = (name, enabled) => {
@@ -792,7 +814,7 @@
       const title = document.querySelector(layout.title);
       const playing = !title || !title.getClientRects().length || getComputedStyle(title).visibility === "hidden";
       setClass("aoh-playing", playing);
-      const touch = matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+      const touch = matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints > 0 && !matchMedia("(hover: hover) and (pointer: fine)").matches);
       const width = document.documentElement.clientWidth;
       const height = Math.round(window.visualViewport?.height || innerHeight);
       const landscape = width > height;
@@ -818,10 +840,11 @@
       pauseSeen = paused;
       if (!playing) return;
       window.ArcadeDailyRewards?.closePanel();
-      const top = Math.max(50, hud.getBoundingClientRect().bottom + 8);
-      let left = 8, right = 8, bottom = 8;
-      if (controls && !controls.hidden && (touch || isVisible(controls))) {
-        if (landscape && layout.arena) { left = right = preferences.largeButtons ? 184 : 160; }
+      const top = Math.max(48, hud.getBoundingClientRect().bottom + 4);
+      let left = 5, right = 5, bottom = 4;
+      if (controls && !controls.hidden && !(preferences.hidePad && gameId === "horror-snake") && (touch || isVisible(controls))) {
+        if (landscape && gameId === "hell-climb" && touch && width >= 620) { left = right = 160; }
+        else if (landscape && layout.arena) { left = right = preferences.largeButtons ? 184 : 160; }
         else if (landscape && layout.split && touch) { left = right = 124; }
         else if (landscape && layout.side) left = preferences.largeButtons ? 194 : 174;
         else bottom = controls.getBoundingClientRect().height + 16;
@@ -835,6 +858,12 @@
       const ratio = canvas.width / canvas.height;
       const canvasHeight = Math.min(availableHeight, availableWidth / ratio);
       const canvasWidth = canvasHeight * ratio;
+      const showLegend = !touch && width - canvasWidth > 434 && height > 480;
+      legend.hidden = !showLegend;
+      if(showLegend){
+        const text = actionKeys().map(([action, code]) => action+"  ·  "+keyName(bindings[code] || code)).join("\n");
+        if(legend.textContent !== text) legend.textContent = text;
+      }
       setSize("--aoh-canvas-width", canvasWidth);
       setSize("--aoh-canvas-height", canvasHeight);
       setSize("--aoh-canvas-left", left + (availableWidth - canvasWidth) / 2);
@@ -887,7 +916,9 @@
     const links = element("div", undefined, "aoh-menu-links");
     if (cabinetControls?.modes) links.append(button("Change mode", () => chooseMode(play, updatePlayLabel)));
     links.append(trophies, help, more, preferences);
-    home.append(titlePlay, modeLabel, links);
+    const brief = element("p", game.name, "hall-brief");
+    try { brief.textContent = window.parent.arcadeHall?.brief(gameId) || ""; } catch { brief.textContent=""; }
+    home.append(brief,titlePlay, modeLabel, links);
     const back = button("Back", () => {
       window.ArcadeDailyRewards?.closePanel();
       mount.classList.remove("aoh-menu-expanded"); mount.scrollTop = 0; more.focus({ preventScroll: true });

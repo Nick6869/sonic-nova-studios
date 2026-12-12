@@ -3045,9 +3045,13 @@ function spawnInvaders(resetLevelDamage = true) {
       const convoyArmor = v_anomaly && v_anomaly.id === "fortified" ? 1 : 0;
       const addedHp = convoyArmor + (aceTrait ? aceTrait.hpBonus : 0);
 
+      // Keep columns aligned for front-rank firing, vary the attack front.
+      const shape = difficultyLevel < 2 ? 0 : (v_level + v_formationWave) % 4;
+      const edge = Math.min(c,cols-1-c);
+      const drop = [0,edge*9,(3-edge)*9,c%2*21][shape];
       v_enemies.push({
         x: 50 + c * 50,
-        y: 50 + r * 50,
+        y: 50 + r * 50 + drop,
         type,
         hp: stats.hp + addedHp,
         maxHp: stats.hp + addedHp,
@@ -3347,6 +3351,10 @@ function addComboScore(basePoints, x, y) {
   }
 
   v_comboTimer = 140;
+  if (v_combo % 8 === 0) {
+    addSalvage(4, x, y - 24, "CHAIN");
+    addSurge(8, x, y);
+  }
 
   const comboBonus = v_combo > 1 ? Math.min(360, (v_combo - 1) * 12) : 0;
   runStats.maxCombo = Math.max(runStats.maxCombo, v_combo);
@@ -5699,12 +5707,14 @@ function drawPlayerBullet(b) {
 function drawEnemyBullet(b) {
   const isHeavy = b.type === "heavy";
   const color = b.type === "aimed" ? "#ff4d7a" : b.type === "spread" ? "#c48cff" : "#ffe66d";
-  const glowSize = isHeavy ? 12 : 9;
+  const glowSize = isHeavy ? 14 : 11;
 
   ctx.save();
   ctx.translate(b.x, b.y);
   ctx.shadowColor = color;
   ctx.shadowBlur = isHeavy ? 18 : 13;
+  ctx.strokeStyle="#fff4d9";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(0,0,isHeavy?8:6,0,Math.PI*2);ctx.stroke();
 
   ctx.globalAlpha = 0.3;
   ctx.fillStyle = color;

@@ -1128,7 +1128,7 @@ function recordPlatformBounce(platform) {
     runStats.bestPerfectStreak = Math.max(runStats.bestPerfectStreak, runStats.perfectStreak);
     t_player.perfectFlash = Math.max(t_player.perfectFlash || 0, 18);
 
-    const perfectBonus = runStats.perfectStreak % PERFECT_STREAK_REWARD === 0 ? (isHellMode() ? 2 : 1) : 0;
+    const perfectBonus = runStats.perfectStreak % PERFECT_STREAK_REWARD === 0 ? (isHellMode() ? 2 : 1) + Math.min(2, Math.floor(runStats.perfectStreak / 8)) : 0;
     if (perfectBonus > 0) {
       runStats.soulReward += perfectBonus;
       runStats.perfectSouls += perfectBonus;
@@ -1137,7 +1137,7 @@ function recordPlatformBounce(platform) {
     spawnFloatText(
       playerCx,
       platform.y - 10,
-      perfectBonus > 0 ? `PERFECT +${perfectBonus}` : "PERFECT",
+      perfectBonus > 0 ? `CHAIN ${runStats.perfectStreak} +${perfectBonus}` : `PERFECT ${runStats.perfectStreak}×`,
       perfectBonus > 0 ? "#8de7ff" : "#f8f1df"
     );
     spawnBurst(playerCx, platform.y + 3, 12, ["#f8f1df", "#ff8a18", "#8de7ff"], 1.4, 4.6);
@@ -2156,7 +2156,7 @@ function drawRunNotice() {
   ctx.textAlign = "center";
   ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
   ctx.shadowBlur = 12;
-  ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
+  ctx.fillStyle = "rgba(9, 5, 18, 0.84)";
   ctx.fillRect(92, y - 30, canvas.width - 184, t_runNotice.subtitle ? 68 : 46);
   ctx.strokeStyle = t_runNotice.color;
   ctx.globalAlpha = alpha * 0.72;
@@ -4101,6 +4101,22 @@ function drawHellBackground(h, time) {
   drawDistantGlow(glow, accent, time);
   drawParallaxCavern(accent, climbPx, time);
   drawBiomeMotifs(motif, accent, glow, climbPx, time, h);
+  if (["bones","pit","cathedral","abyss","void","furnace"].includes(motif)) {
+    // Distant shades drift at a slower speed than the climb.
+    const still = window.ArcadeUX.flashesReduced();
+    const drift = still ? 0 : time;
+    ctx.save();
+    for (let i=0;i<5;i++) {
+      const x = canvas.width*(i%2 ? .89 : .11) + 38*Math.sin(i*4+drift*.008);
+      const y = ((i*211 + climbPx*.035 + drift*.15)%(canvas.height+110))-55;
+      ctx.save();ctx.translate(x,y);ctx.scale(.65+i*.09,.65+i*.09);
+      ctx.fillStyle="rgba(9,4,19,.59)";
+      ctx.beginPath();ctx.moveTo(-17,24);ctx.quadraticCurveTo(-16,-24,0,-24);
+      ctx.quadraticCurveTo(17,-24,18,21);ctx.lineTo(6,14);ctx.lineTo(-4,31);ctx.lineTo(-9,12);ctx.fill();
+      ctx.fillStyle=rgba(accent,.8);ctx.fillRect(-8,-9,5,3);ctx.fillRect(3,-9,5,3);ctx.restore();
+    }
+    ctx.restore();
+  }
   if (motif === "heaven") {
     drawHeavenForeground(accent, glow, climbPx, time);
   } else {
@@ -5404,6 +5420,13 @@ function drawLandingGuide() {
   p ??= getLandingCandidate();
   if (!p) return;
 
+  if (runStats.perfectStreak >= 2 || opening) {
+    const center = platformCenterX(p);
+    ctx.save();
+    ctx.fillStyle=runStats.perfectStreak % PERFECT_STREAK_REWARD === PERFECT_STREAK_REWARD - 1 ? "#ffda62" : "#99fff1";
+    ctx.fillRect(center-PERFECT_LANDING_RADIUS,p.y-3,PERFECT_LANDING_RADIUS*2,3);
+    ctx.restore();
+  }
   const fallUrgency = clamp((t_player.vy - 2) / 7, 0, 1);
   const pulse = 0.76 + Math.sin(gameTime * 0.22) * 0.24;
   const alpha = opening ? 0.95 : (0.12 + fallUrgency * 0.24) * pulse;

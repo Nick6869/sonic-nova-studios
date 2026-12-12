@@ -763,6 +763,16 @@ function resetZombieLevel() {
   z_waveBanner = `Level ${z_level}: ${levelPlan.name}`;
   z_waveBannerTimer = 150;
 
+  // The arena alternates between a cross-shaped lane and two open flanks.
+  if (z_level >= 2) {
+    for (const side of [-1,1]) for (const end of [-1,1]) {
+      const cross = z_level % 2 === 0;
+      const w = cross ? 84 : 32, h = cross ? 32 : 84;
+      const x = world.w/2 + side*(cross?210:280) - w/2;
+      const y = world.h/2 + end*(cross?175:125) - h/2;
+      z_obstacles.push({x,y,w,h,kind:"barricade",hp:5,armed:false,open:false});
+    }
+  }
   const obsCount = levelPlan.obstacleCount;
   let attempts = 0;
   while (z_obstacles.length < obsCount && attempts < obsCount * 20) {
@@ -1186,6 +1196,13 @@ function killZombie(index) {
   runStats.maxCombo = Math.max(runStats.maxCombo, z_killCombo);
   const comboBonus = Math.max(0, z_killCombo - 1) * 3;
   score += z.score + comboBonus;
+  // Reward every fifth elimination in one continuous chain, even at the HUD cap.
+  runStats.chainKills = z_killCombo === 1 ? 1 : (runStats.chainKills || 0) + 1;
+  if (runStats.chainKills % 5 === 0) {
+    z_dashCooldown = 0;
+    z_overdriveTimer = Math.max(z_overdriveTimer, 105);
+    addFloat(z_player.x, z_player.y - 54, "RUSH · DASH READY", "#85fff4");
+  }
   if (z.type === "boss") {
     runStats.bosses++;
     haptic([16, 24, 16]);
@@ -1394,7 +1411,9 @@ function updateZombies() {
     if (z.hitFlash > 0) z.hitFlash--;
 
     const angle = Math.atan2(z_player.y - z.y, z_player.x - z.x);
-    const wobble = Math.sin(z.sway) * 0.25;
+    const flank = z_level >= 2 && !z.ranged && z.type !== "boss" &&
+      Math.hypot(z.x-z_player.x,z.y-z_player.y)>190;
+    const wobble = Math.sin(z.sway) * 0.25 + (flank ? (z.x < z_player.x ? -.38 : .38) : 0);
     const distanceToPlayer = Math.hypot(z_player.x - z.x, z_player.y - z.y);
     const holdRange = z.ranged && distanceToPlayer < 320 && distanceToPlayer > 150;
     const retreat = z.ranged && distanceToPlayer < 130 ? -0.58 : 1;
@@ -1478,9 +1497,34 @@ function drawZombie() {
 
   drawWorld();
   ctx.save();
+  // Paint chipped floor markings in world coordinates.
+  ctx.translate(world.w/2-camera.x,world.h/2-camera.y);
+  ctx.strokeStyle=z_level%2 ? "#d5a95e59" : "#87b9b35c";ctx.lineWidth=4;
+  ctx.setLineDash([18,11,4,8]);
+  ctx.strokeRect(-310,-215,620,430);
+  ctx.beginPath();ctx.arc(0,0,97,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle="#f7e1ad36";ctx.textAlign="center";ctx.font="bold 33px monospace";
+  ctx.fillText("SECTOR "+String(z_level).padStart(2,"0"),0,160);
+  ctx.restore();
+  ctx.save();
   ctx.translate(-Math.floor(camera.x), -Math.floor(camera.y));
   drawPickups();
   drawObstacles();
+  // Show the closest threats outside the viewport in their actual direction.
+  const nearby = z_zombies.filter(z => z.x < camera.x || z.y < camera.y ||
+    z.x > camera.x + canvas.width || z.y > camera.y + canvas.height);
+  ctx.save();
+  for (const z of nearby) {
+    const dx = z.x - z_player.x, dy = z.y - z_player.y;
+    if (Math.hypot(dx,dy) > 610 && z.type !== "boss") continue;
+    const sx = Math.max(18,Math.min(canvas.width-18,z.x-camera.x));
+    const sy = Math.max(18,Math.min(canvas.height-18,z.y-camera.y));
+    ctx.save();ctx.translate(camera.x+sx,camera.y+sy);ctx.rotate(Math.atan2(dy,dx));
+    ctx.fillStyle = z.type === "boss" ? "#ffce63" : "#ff766a";
+    ctx.strokeStyle="#2e0e17";ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-8,-9);ctx.lineTo(-4,0);ctx.lineTo(-8,9);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
+  }
+  ctx.restore();
   drawZombies();
   drawPlayer();
   drawBullets();
@@ -1672,6 +1716,10 @@ function drawZombies() {
     const s = z.size;
     const flash = z.hitFlash > 0;
     window.ArcadeUX.drawMarker(ctx, z.x, z.y, s * 0.65, z.ranged ? "#d9b3ff" : "#ffa992");
+    ctx.save();
+    ctx.beginPath(); ctx.arc(z.x,z.y,s*.63,0,Math.PI*2);
+    ctx.strokeStyle=z.ranged?"#deb2ff":z.explosive?"#ffc53a":"#ff7864";
+    ctx.lineWidth=2.5;ctx.stroke();ctx.restore();
     drawZombieTelegraph(z);
     drawZombieSilhouette(z);
     if (spriteReady(z.sprite)) {
@@ -1736,6 +1784,10 @@ function drawZombieSilhouette(z) {
 
 function drawPlayer() {
   const angle = Math.atan2(z_player.dir.y, z_player.dir.x);
+  ctx.save();ctx.translate(z_player.x,z_player.y);
+  ctx.strokeStyle=z_dashCooldown>0?"#8eb2c2":"#69f9ff";ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(0,0,29,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-z_dashCooldown/DASH_COOLDOWN));ctx.stroke();
+  ctx.rotate(angle);ctx.fillStyle="#b4fcff";ctx.beginPath();ctx.moveTo(43,0);ctx.lineTo(32,-6);ctx.lineTo(32,6);ctx.fill();ctx.restore();
   window.ArcadeUX.drawMarker(ctx, z_player.x, z_player.y, 25, "#9ef6ff");
   if (z_hurtCooldown > 0) {
     ctx.save();
@@ -1841,10 +1893,10 @@ function drawEnemyShots() {
 function drawLighting() {
   const px = z_player.x - camera.x;
   const py = z_player.y - camera.y;
-  const grad = ctx.createRadialGradient(px, py, 95, px, py, 430);
+  const grad = ctx.createRadialGradient(px, py, 145, px, py, 520);
   grad.addColorStop(0, "rgba(0,0,0,0)");
   grad.addColorStop(0.58, "rgba(0,0,0,0.30)");
-  grad.addColorStop(1, "rgba(0,0,0,0.78)");
+  grad.addColorStop(1, "rgba(0,0,0,0.58)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 

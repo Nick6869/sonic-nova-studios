@@ -13,6 +13,13 @@
   const rollbackKey = "aoh:save-rollback:v1";
   const trophyKeys = new Set(["bloodTunnelTrophiesV1", "boneBreakerTrophiesV1", "graveyard-crossing-trophies-v1", "hellclimb_trophies_v2", "horrorSnakeTrophiesV1", "undead_arena_trophies_v1", "sns:voidInvaders:trophies"]);
   function validateValue(key, value) {
+    if (key === "aoh:hall:v1") {
+      let h;
+      try { h = JSON.parse(value); } catch {}
+      if (!h || !Array.isArray(h.runs) || h.runs.length !== 8 || !Array.isArray(h.marks) || h.marks.length !== 8 ||
+          h.marks.some(v=>typeof v!=="boolean") || [...h.runs,h.stage,h.lives,h.week,h.crowns,h.wins].some(v=>!Number.isSafeInteger(v)||v<0) ||
+          h.stage>7 || h.lives>3 || (h.lives===0 && h.stage!==0)) throw new Error("Invalid arcade progress in backup.");
+    }
     if (trophyKeys.has(key)) {
       let ids;
       try { ids = JSON.parse(value); } catch { throw new Error("Invalid trophy data: " + key); }
@@ -49,7 +56,7 @@
     return null;
   }
   function allowed(key) {
-    return Boolean(owner(key)) || key === "aoh:preferences:v1" || key === "arcade-of-horror:last-played";
+    return key === "aoh:hall:v1" || Boolean(owner(key)) || key === "aoh:preferences:v1" || key === "arcade-of-horror:last-played";
   }
   function snapshot(storage) {
     const data = Object.create(null);

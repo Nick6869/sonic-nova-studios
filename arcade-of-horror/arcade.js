@@ -7,7 +7,7 @@
       title: "Hell Climb",
       genre: "Vertical Platformer",
       description: "Leap between platforms and climb out of the pit.",
-      art: "hub-assets/hellclimb.webp",
+      art: "hub-assets/mini-hellclimb.webp",
       accent: "#f04bff",
       orientation: "portrait-primary"
     },
@@ -16,7 +16,7 @@
       title: "Flappy Bat",
       genre: "Flight Survival",
       description: "Flap through narrow gaps and scoop up coins.",
-      art: "hub-assets/flappybat.webp",
+      art: "hub-assets/mini-flappybat.webp",
       accent: "#53dfff",
       orientation: "portrait-primary"
     },
@@ -25,7 +25,7 @@
       title: "Void Invaders",
       genre: "Space Shooter",
       description: "Shoot down enemy waves and upgrade your ship.",
-      art: "hub-assets/voidinvaders.webp",
+      art: "hub-assets/mini-voidinvaders.webp",
       accent: "#8e52ff",
       orientation: "portrait-primary"
     },
@@ -34,7 +34,7 @@
       title: "Blood Tunnel",
       genre: "Endless Runner",
       description: "Dash through a living tunnel and dodge its traps.",
-      art: "hub-assets/bloodtunnel.webp",
+      art: "hub-assets/mini-bloodtunnel.webp",
       accent: "#ff4b4b",
       orientation: "portrait-primary"
     },
@@ -43,7 +43,7 @@
       title: "Bone Breaker",
       genre: "Brick Breaker",
       description: "Bounce the ball to break bones and collect relics.",
-      art: "hub-assets/bonebreaker.webp",
+      art: "hub-assets/mini-bonebreaker.webp",
       accent: "#53dfff",
       orientation: "portrait-primary"
     },
@@ -52,7 +52,7 @@
       title: "Undead Arena",
       genre: "Top-Down Shooter",
       description: "Outmaneuver the undead and survive their waves.",
-      art: "hub-assets/undeadarena.webp",
+      art: "hub-assets/mini-undeadarena.webp",
       accent: "#f04bff",
       orientation: "landscape-primary"
     },
@@ -61,7 +61,7 @@
       title: "Serpent Sin",
       genre: "Arcade Survival",
       description: "Eat brains, grow longer, and steer clear of your tail.",
-      art: "hub-assets/serpentsin.webp",
+      art: "hub-assets/mini-serpentsin.webp",
       accent: "#53dfff",
       orientation: "portrait-primary"
     },
@@ -70,13 +70,13 @@
       title: "Graveyard Crossing",
       genre: "Lane Crossing",
       description: "Dodge traffic, cross the river, and seal the graves.",
-      art: "hub-assets/graveyardcrossing.webp",
+      art: "hub-assets/mini-graveyardcrossing.webp",
       accent: "#8e52ff",
       orientation: "portrait-primary"
     }
   ];
 
-  const assetVersion = "v24";
+  const assetVersion = "v25";
   const storageKey = "arcade-of-horror:last-played";
   const trophyTotals = {
     "hell-climb": 50,
@@ -403,6 +403,7 @@
   }
 
   function refreshGameProgress() {
+    refreshHall();
     const featured = dailyFeaturedGame();
     const progressById = new Map(games.map(game => [game.id, readGameProgress(game.id)]));
     document.querySelectorAll(".game-card").forEach((card) => {
@@ -468,7 +469,7 @@
       image.src = `${game.art}?${assetVersion}`;
       image.alt = "";
       image.decoding = "async";
-      image.loading = index < 2 ? "eager" : "lazy";
+      image.loading = index < 4 ? "eager" : "lazy";
       card.append(image);
 
       progressPrimary.dataset.progressPrimary = "";
@@ -891,7 +892,7 @@
     }
 
     try {
-      await navigator.serviceWorker.register("sw.js?v=36", { scope: "./" });
+      await navigator.serviceWorker.register("sw.js?v=42", { scope: "./" });
       const registration = await navigator.serviceWorker.ready;
       updateLaunchStatus("Arcade ready");
       if (registration.active) connectOfflineTools(registration.active);
@@ -920,6 +921,7 @@
   }
 
   window.arcadeHandleAndroidBack = () => {
+    if(tour.open){tour.close();return true;}
     if (!currentGame) return window.ArcadeUX?.back() || false;
     if (gameFrame.contentWindow?.ArcadeUX?.back()) return true;
     returnToArcade();
@@ -983,6 +985,123 @@
   standaloneMedia?.addEventListener?.("change", syncFullscreenState);
 
   syncFullscreenState();
+  // The hall owns cross-cabinet progression. Individual saves stay independent.
+  const ledgerKey = "aoh:hall:v1";
+  const targets = [100, 3, 120, 100, 100, 100, 3, 50];
+  const week = () => Math.floor((localCalendarDay() / 86400000 + 3) / 7);
+  const count = n => Number.isSafeInteger(n) && n > 0 ? Math.min(n, 1e9) : 0;
+  function readHall() {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(ledgerKey)); } catch {}
+    const runs = games.map((_,i) => count(saved?.runs?.[i]));
+    const marks = games.map((_,i) => saved?.week === week() && saved?.marks?.[i] === true);
+    const stage = count(saved?.stage), lives = count(saved?.lives);
+    return {runs, marks, week:week(), stage:stage < 8 ? stage : 0,
+      lives:stage < 8 && lives <= 3 ? lives : 0, wins:count(saved?.wins), crowns:count(saved?.crowns)};
+  }
+  function saveHall(h) {
+    try { localStorage.setItem(ledgerKey, JSON.stringify(h)); return true; }
+    catch { return false; }
+  }
+  const stats = h => {
+    const runs = h.runs.reduce((n,r)=>n+r,0);
+    const trophies = games.reduce((n,g)=>n+readTrophyCount(g.id),0);
+    const xp = runs * 5 + trophies * 10 + h.wins * 200 + h.crowns * 100;
+    return {runs,trophies,xp,level:1+Math.floor(xp/100)};
+  };
+  const tour = document.createElement("dialog");
+  tour.id = "hall";
+  tour.setAttribute("aria-label","Trophy room and challenges");
+  document.body.append(tour);
+  const tools = makeElement("div","hall-tools");
+  const profile = makeElement("button","hall-profile");
+  const random = makeElement("button","","Random game");
+  const relay = makeElement("button","");
+  tools.append(profile,random,relay);
+  document.querySelector(".hero").append(tools);
+  function refreshHall() {
+    const h = readHall(), s = stats(h);
+    profile.textContent = "Trophy room · Lv " + s.level;
+    relay.textContent = h.lives ? "Gauntlet · " + (h.stage+1) + "/8" : "Gauntlet";
+    document.body.classList.toggle("hall-champion",h.wins > 0);
+  }
+  const goalText = i => (i === 0 ? "Reach height " : "Score ") + targets[i];
+  function openRoom() {
+    const h = readHall(), s = stats(h);
+    const visited = h.runs.filter(Boolean).length;
+    const done = h.marks.filter(Boolean).length;
+    const close = makeElement("button","hall-close","Close");
+    close.onclick = () => tour.close();
+    const bar = document.createElement("progress");
+    bar.max=100; bar.value=s.xp%100; bar.setAttribute("aria-label","Level progress");
+    tour.replaceChildren(close,makeElement("h2","","Trophy room"),
+      makeElement("p","","Level " + s.level + "  ·  " + s.xp + " XP  ·  " + s.trophies + "/414 trophies"),bar,
+      makeElement("p","","5 XP per finished run · 10 per trophy. Run counts start with V14."),
+      makeElement("h3","","Weekly circuit  ·  "+Math.min(done,4)+"/4"),
+      makeElement("p","",done >= 4 ? "Complete! 100 XP earned. New circuit Monday." : "Finish a run in four different games by Monday for 100 XP."));
+    for (const [i,g] of games.entries()) {
+      const row = makeElement("button","hall-row");
+      row.append(makeElement("strong","",(h.marks[i] ? "✓ " : "")+g.title),
+        makeElement("span","",h.runs[i]+(h.runs[i]===1?" run · ":" runs · ")+readTrophyCount(g.id)+"/"+trophyTotals[g.id]+" trophies"));
+      row.onclick=()=>{tour.close(); navigateToGame(g.id,{immersive:true});};
+      tour.append(row);
+    }
+    tour.append(makeElement("h3","","Arcade honors"),
+      makeElement("p","", (visited===8?"◆":"◇")+" Night wanderer · "+visited+"/8 played"),
+      makeElement("p","",(h.wins?"◆":"◇")+" Champion · Gauntlets won: "+h.wins),
+      makeElement("p","",(h.crowns?"◆":"◇")+" Regular · Weekly circuits: "+h.crowns));
+    tour.showModal(); tour.scrollTop=0;
+  }
+  function openTour() {
+    const h=readHall();
+    const close=makeElement("button","hall-close","Close");
+    close.onclick=()=>tour.close();
+    tour.replaceChildren(close,makeElement("h2","","Arcade Gauntlet"),
+      makeElement("p","","Clear all eight targets with three lives. Finish a run to bank your score. A miss costs one life. Play other cabinets freely."),
+      makeElement("p","","Win 200 XP and a gold marquee. Progress saves between games."));
+    games.forEach((g,i)=>tour.append(makeElement("div","hall-row"+(i===h.stage?" current":""),(i<h.stage?"✓ ":i+1+". ")+g.title+"  ·  "+goalText(i))));
+    const launch=makeElement("button","hall-launch",(h.lives?"Continue":"Start")+" · "+games[h.stage].title+" · "+(h.lives||3)+" lives");
+    launch.onclick=()=>{
+      if (!h.lives) h.lives=3;
+      if (!saveHall(h)) {launch.textContent="Allow local storage to start";return;}
+      refreshHall(); tour.close(); navigateToGame(games[h.stage].id,{immersive:true});
+    };
+    tour.append(launch); tour.showModal();tour.scrollTop=0;
+  }
+  profile.onclick=openRoom; relay.onclick=openTour;
+  random.onclick=()=>navigateToGame(games[Math.floor(Math.random()*games.length)].id,{immersive:true});
+  window.arcadeHall = {
+    brief(id) {
+      const h=readHall();
+      if(h.lives && games[h.stage].id===id) return "Gauntlet · "+goalText(h.stage)+" · "+h.lives+(h.lives===1?" life":" lives");
+      const p=readGameProgress(id);
+      return p.hasRecord ? p.primary : games.find(g=>g.id===id)?.description;
+    },
+    finish(id,score,section) {
+      if (currentGame?.id!==id || !Number.isFinite(score)) return;
+      const i=games.findIndex(g=>g.id===id),h=readHall();
+      let message="+5 XP";
+      h.runs[i]++;
+      if(!h.marks[i] && h.marks.filter(Boolean).length===3){h.crowns++;message+=" · Weekly circuit +100 XP";}
+      h.marks[i]=true;
+      let next=false;
+      if(h.lives && i===h.stage) {
+        if(score>=targets[i]){
+          if(++h.stage===games.length){h.wins++;h.stage=h.lives=0;message+=" · Gauntlet won! +200 XP";}
+          else {next=true;message+=" · Stage cleared";}
+        } else if(--h.lives===0){h.stage=0;message+=" · Gauntlet over";}
+        else message+=" · "+goalText(i)+" · "+h.lives+(h.lives===1?" life left":" lives left");
+      }
+      if(!saveHall(h)) return;
+      section.append(makeElement("p","hall-earned",message));
+      if(next) {
+        const b=makeElement("button","hall-launch","Next · "+games[h.stage].title);
+        b.onclick=()=>navigateToGame(games[h.stage].id,{immersive:true,replace:true});
+        section.append(b);
+      }
+    }
+  };
+  refreshHall();
   renderGames();
   refreshGameProgress();
   route();

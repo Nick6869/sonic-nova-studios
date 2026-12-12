@@ -2107,6 +2107,8 @@ const PATTERNS = [
   { name: "zigzag", lenRange: [6, 10], steps: [0, 55, -55, 55, -55, 55, -55, 55, -55, 55], gapMul: 1.0 },
   { name: "gentleWave", lenRange: [7, 11], steps: [0, 25, 45, 60, 45, 25, 0, -25, -45, -60, -45, -25], gapMul: 1.0 },
   { name: "tightSection", lenRange: [5, 8], steps: [0, 10, -10, 15, -15, 10, -10, 0], gapMul: 0.86 },
+  { name: "bellTower", lenRange: [6, 8], steps: [0,-34,-68,-68,-34,0,24,0], gapMul: 1.04 },
+  { name: "catacomb", lenRange: [6, 8], steps: [0,44,64,24,-20,-44,-20,0], gapMul: 1.02 },
   { name: "breather", lenRange: [4, 6], steps: [0, 0, 0, 0, 0, 0], gapMul: 1.12 }
 ];
 
@@ -2123,7 +2125,7 @@ function pickPattern() {
   PATTERNS.forEach((p) => {
     let w = 1;
     if (p.name === "standard") w = 2;
-    if (p.name === "tightSection") w = 2;
+    if (p.name === "tightSection") w = score < 5 ? 0 : 2;
     for (let i = 0; i < w; i++) {
       pool.push(p);
     }
@@ -3983,6 +3985,8 @@ function drawBatSprite() {
 
 function drawBat() {
   ctx.save();
+  ctx.shadowColor = daringStreak >= 3 ? "#ffd677" : "#a5cbff";
+  ctx.shadowBlur = daringStreak >= 3 ? 15 : 7;
   ctx.translate(fb_bird.x, fb_bird.y);
   ctx.rotate(fb_bird.rotation);
 
@@ -4505,7 +4509,7 @@ function drawHintIfNeeded() {
     ctx.globalAlpha = pulse;
     ctx.font = "30px VT323";
     ctx.fillStyle = "rgba(142, 255, 240, 0.9)";
-    ctx.fillText("TAP TO START FLYING", canvas.width / 2, canvas.height / 2 + 92);
+    ctx.fillText(document.body.classList.contains("aoh-touch") ? "TAP TO START FLYING" : "CLICK OR PRESS FLAP", canvas.width / 2, canvas.height / 2 + 92);
 
     ctx.globalAlpha = 0.55;
     ctx.font = "17px VT323";

@@ -516,3 +516,59 @@ body.aoh-playing .aoh-pause-restart {
   color: #fff1db;
   font: 600 14px system-ui, sans-serif;
 }
+
+/* Cabinet lighting and play surfaces */
+body[data-aoh-game]{--lamp:#fb7158;--wash:#49182b}
+body[data-aoh-game="hell-climb"]{--lamp:#e6acff;--wash:#421c64}
+body[data-aoh-game="flappy-bat"]{--lamp:#83d6ff;--wash:#193563}
+body[data-aoh-game="undead-arena"]{--lamp:#ffbb70;--wash:#533020}
+body[data-aoh-game="graveyard-crossing"]{--lamp:#93e4cd;--wash:#143c37}
+body[data-aoh-game="horror-snake"]{--lamp:#bada77;--wash:#303f20}
+body[data-aoh-game="bone-breaker"]{--lamp:#ffd193;--wash:#52262a}
+body[data-aoh-game="void-invaders"]{--lamp:#a9baff;--wash:#262055}
+body[data-aoh-game] .aoh-menu-surface{justify-content:flex-start!important;background:radial-gradient(ellipse at 50% 0,var(--wash),transparent 68%),#0e0b14!important;border-left:1px solid #ffffff18!important}
+body .aoh-menu-home h1{font-family:Georgia,serif;color:#fff1d7;text-shadow:0 3px 14px #0009}
+body .aoh-menu-home .hall-brief{margin:0 0 4px;color:var(--lamp);font:500 14px/1.35 system-ui;text-align:left}
+body .aoh-menu-home button{border-color:#ffffff42;background:#110c17b8;box-shadow:inset 0 1px #ffffff10}
+body .aoh-menu-home button:hover{border-color:var(--lamp)}
+body .aoh-menu-home>.aoh-primary,.hall-launch{background:linear-gradient(115deg,var(--wash),#180f18);border:1px solid var(--lamp);color:#fff3db;box-shadow:0 4px 15px #0005;font-weight:bold}
+body .aoh-menu-home .aoh-menu-links button:last-child:nth-child(odd){grid-column:1/-1}
+body .aoh-menu-home .aoh-mode-label{color:var(--lamp);font-weight:700}
+.hall-earned{color:var(--lamp)!important;font-weight:700!important}
+.hall-launch{min-height:44px;padding:8px;cursor:pointer;border-radius:6px}
+body.aoh-playing[data-aoh-game]{background:radial-gradient(ellipse at 50% 35%,var(--wash),transparent 75%),repeating-linear-gradient(115deg,#ffffff03 0 1px,transparent 1px 16px),#09070f!important}
+body.aoh-playing[data-aoh-game] .aoh-fit-canvas{box-shadow:0 0 0 1px #ffffff47,0 6px 35px #000b!important;border-radius:7px!important}
+body.aoh-playing[data-aoh-game] .aoh-fit-hud{background:#09080de6!important;gap:4px!important;border-bottom:1px solid #ffffff26!important}
+body.aoh-playing[data-aoh-game] .aoh-fit-hud :is(.stat,.hud-chip,.hud-card){border:none!important;background:transparent!important;color:#ffe9cd!important}
+body.aoh-playing[data-aoh-game] .aoh-fit-controls button,body.aoh-playing[data-aoh-game] .aoh-run-settings,body.aoh-playing[data-aoh-game] .aoh-fit-hud button{border-color:#ffffff47!important;color:#fff4de!important;background:linear-gradient(155deg,var(--wash),#15111a)!important;border-radius:8px!important}
+body.aoh-playing.aoh-touch[data-aoh-game] .aoh-fit-hud button,body.aoh-playing.aoh-touch[data-aoh-game] .aoh-run-settings{min-height:44px!important;padding-inline:7px!important}
+body.aoh-playing[data-aoh-game] .aoh-fit-controls button:active{box-shadow:inset 0 0 0 2px var(--lamp)!important;filter:brightness(1.5)}
+.aoh-dim body.aoh-playing .aoh-fit-controls button:not(:active){opacity:.66}
+.aoh-vivid body.aoh-playing .aoh-fit-canvas{filter:brightness(1.22) contrast(1.09) saturate(1.16)!important}
+.hall-legend{display:none}
+body.aoh-playing:not(.aoh-touch) .hall-legend:not([hidden]){display:block;position:fixed;left:18px;top:40%;width:175px;padding:14px;color:#efdcd1;background:#0807109c;border-left:2px solid var(--lamp);font:600 14px/2 system-ui;white-space:pre-line;pointer-events:none;z-index:2}
+.hall-legend:before{content:"CONTROLS";display:block;color:var(--lamp);font-size:11px;letter-spacing:.17em;margin-bottom:7px}
+@media(max-height:700px) and (orientation:portrait){
+ body[data-aoh-game] .aoh-menu-surface:not(.aoh-menu-expanded){top:34dvh!important;height:66dvh!important;padding:10px 14px!important}
+ body[data-aoh-game] .aoh-menu-surface>.aoh-menu-art{height:34dvh!important}
+ body .aoh-menu-surface>.aoh-menu-home{gap:5px}
+ body .aoh-menu-home h1{margin:0}
+}
+@media(max-height:400px) and (orientation:landscape){
+ body .aoh-menu-home .hall-brief{font-size:12px;margin:0}
+ body .aoh-menu-links{gap:4px}
+ body .aoh-menu-home>.aoh-primary{min-height:44px}
+}
+
+.aoh-no-pad body.aoh-playing.aoh-touch[data-aoh-game="horror-snake"] .aoh-fit-controls{display:none!important}
+@media(max-height:370px) and (orientation:landscape){
+ body .aoh-menu-surface:not(.aoh-menu-expanded)>.aoh-menu-home{gap:4px}
+ body .aoh-menu-home .aoh-menu-links{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body .aoh-menu-home .aoh-menu-links button:last-child:nth-child(odd){grid-column:auto}
+ body .aoh-menu-home .aoh-menu-links button{padding:5px 3px;font-size:13px}
+}
+
+body[data-aoh-game] .aoh-menu-home .aoh-menu-links button{min-width:0!important;max-width:100%!important}
+body .aoh-menu-home .hall-brief:empty{display:none}
+body .aoh-menu-home .aoh-menu-links{min-width:0}
+body .aoh-menu-home,.aoh-menu-home>*{min-width:0}
