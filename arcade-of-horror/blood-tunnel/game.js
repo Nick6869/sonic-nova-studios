@@ -91,6 +91,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   const images = {};
   for (const [key, src] of Object.entries(ASSETS)) {
     const image = new Image();
+    if (key === "player") image.fetchPriority = "high";
     image.src = src;
     images[key] = image;
   }
@@ -327,6 +328,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   let keys = {};
   let courseRandom = Math.random;
   let shotRandom = Math.random;
+  let steeringId = null;
   let touchMove = 0;
   let touchFire = false;
   let toastTimer = 0;
@@ -787,6 +789,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   }
 
   function showTitle() {
+    clearHeldInput();
     mode = "title";
     descentMusic.sync();
     ui.title.hidden = false;
@@ -797,6 +800,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   }
 
   function clearHeldInput() {
+    endSteering();
     keys = {};
     touchMove = 0;
     touchFire = false;
@@ -819,6 +823,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
 
   function gameOver(reason = "The tunnel took you.") {
     if (mode === "gameover") return;
+    clearHeldInput();
     mode = "gameover";
     descentMusic.sync();
     state.shake = 18;
@@ -1189,6 +1194,12 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     gameOver(reason);
   }
 
+  function constrainPlayer() {
+    const bounds = safeBounds();
+    player.x = Math.max(bounds.left + player.w / 2, Math.min(bounds.right - player.w / 2, player.x));
+    player.y = Math.max(bounds.top + player.h / 2, Math.min(bounds.bottom - player.h / 2, player.y));
+  }
+
   function updatePlayer() {
     const left = keys.ArrowLeft || keys.KeyA || touchMove < 0;
     const right = keys.ArrowRight || keys.KeyD || touchMove > 0;
@@ -1204,9 +1215,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     if (up) player.y -= 3.2;
     if (down) player.y += 3.2;
 
-    const bounds = safeBounds();
-    player.x = Math.max(bounds.left + player.w / 2, Math.min(bounds.right - player.w / 2, player.x));
-    player.y = Math.max(bounds.top + player.h / 2, Math.min(bounds.bottom - player.h / 2, player.y));
+    constrainPlayer();
     if (player.dash > 0) player.dash -= 1;
     if (player.dashCooldown > 0) player.dashCooldown -= 1;
     if (player.fireCooldown > 0) player.fireCooldown -= 1;
@@ -1667,6 +1676,39 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     if (run.time % 90 === 0) checkTrophies();
   }
 
+  // The player must remain recognizable on a cold load or failed asset request.
+  function drawShipSilhouette(w, h) {
+    ctx.save();
+    ctx.scale(w / 54, h / 70);
+    const hull = ctx.createLinearGradient(-20, 0, 20, 0);
+    hull.addColorStop(0, "#b69683");
+    hull.addColorStop(.46, "#fff9da");
+    hull.addColorStop(.6, "#e6cdb3");
+    hull.addColorStop(1, "#8d7466");
+    ctx.fillStyle = hull;
+    ctx.strokeStyle = "#280f17";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -32);
+    ctx.bezierCurveTo(4,-7, 25,7, 12,26);
+    ctx.lineTo(11,12);
+    ctx.lineTo(0,23);
+    ctx.lineTo(-11,12);
+    ctx.lineTo(-12,26);
+    ctx.bezierCurveTo(-25,7,-4,-7,0,-32);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#260f19";
+    ctx.strokeStyle = "#c12925";
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 6, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fff5df";
+    ctx.fillRect(-2,-5,2,4);
+    ctx.restore();
+  }
+
   function drawImage(key, x, y, w, h, rotation = 0, alpha = 1) {
     const image = images[key];
     ctx.save();
@@ -1674,6 +1716,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     ctx.translate(x, y);
     ctx.rotate(rotation);
     if (image?.complete && image.naturalWidth) ctx.drawImage(image, -w / 2, -h / 2, w, h);
+    else if (key === "player") drawShipSilhouette(w, h);
     else {
       ctx.fillStyle = "#8e1717";
       ctx.fillRect(-w / 2, -h / 2, w, h);
@@ -2042,6 +2085,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   function bindHold(button, value) {
     const down = (event) => {
       event.preventDefault();
+      endSteering();
       touchMove = value;
     };
     const up = () => {
@@ -2065,6 +2109,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     if (interactiveTarget && (event.key === "Enter" || event.key === " ")) return;
 
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(event.code)) event.preventDefault();
+    if (/^(Arrow(Left|Right|Up|Down)|Key[WASD])$/.test(event.code)) endSteering();
     keys[event.code] = true;
     if (event.code === "Space") dash();
     if (event.code === "KeyJ" || event.code === "KeyK") shoot();
@@ -2077,31 +2122,39 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     keys[event.code] = false;
   });
 
+  function endSteering(event) {
+    if (steeringId === null || (event && event.pointerId !== steeringId)) return;
+    const id = steeringId;
+    steeringId = null;
+    if (canvas.hasPointerCapture?.(id)) canvas.releasePointerCapture(id);
+  }
+
   function movePlayerFromPointer(event) {
-    if (mode !== "playing" || !event.isPrimary) return;
+    if (mode !== "playing" || event.pointerId !== steeringId) return;
+    if (event.pointerType === "mouse" && !(event.buttons & 1)) {
+      endSteering(event);
+      return;
+    }
     event.preventDefault();
     const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    player.vx = 0;
     player.x = ((event.clientX - rect.left) / rect.width) * canvas.width;
     player.y = ((event.clientY - rect.top) / rect.height) * canvas.height;
+    constrainPlayer();
   }
 
   canvas.addEventListener("pointerdown", (event) => {
-    if (mode !== "playing" || !event.isPrimary) return;
-    canvas.setPointerCapture?.(event.pointerId);
+    if (mode !== "playing" || steeringId !== null || event.button !== 0) return;
+    // A second finger may steer while the first holds Fire.
+    steeringId = event.pointerId;
+    canvas.setPointerCapture?.(steeringId);
     movePlayerFromPointer(event);
   });
-
-  canvas.addEventListener("pointermove", (event) => {
-    movePlayerFromPointer(event);
-  });
-
-  canvas.addEventListener("pointerup", (event) => {
-    canvas.releasePointerCapture?.(event.pointerId);
-  });
-
-  canvas.addEventListener("pointercancel", (event) => {
-    canvas.releasePointerCapture?.(event.pointerId);
-  });
+  canvas.addEventListener("pointermove", movePlayerFromPointer);
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    canvas.addEventListener(type, endSteering);
+  }
 
   ui.start.addEventListener("click", startGame);
   ui.menu.addEventListener("click", showTitle);

@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Blood Tunnel</title>
+  <link rel="preload" as="image" href="Assets/player%20character.webp" fetchpriority="high" />
   <link rel="stylesheet" href="style.css?v=38" />
   <link rel="stylesheet" href="../app-assets/leaderboard.css?v=2" />
   <link rel="stylesheet" href="../app-assets/daily-rewards.css" />
@@ -47,7 +48,7 @@
       </details>
 
       <div id="controls-card" class="info-card" hidden>
-        <p><strong>Move:</strong> Arrow Keys, WASD, drag, or Left/Right buttons.</p>
+        <p><strong>Move:</strong> Click or tap to place the ship. Drag to steer and release to stop. Arrow keys, WASD and the side buttons also work.</p>
         <p><strong>Fire:</strong> Hold Fire or J in bursts. Stop firing before heat maxes out.</p>
         <p><strong>Dash:</strong> Space or Dash. Use it to cross closing-wall gaps.</p>
         <p><strong>Goal:</strong> Complete the listed rite. Pacts add risk for stronger scoring.</p>
@@ -103,7 +104,7 @@
         <button id="touch-dash" type="button">Dash</button>
       </div>
     </div>
-    <p class="hint">Move: Arrow Keys/WASD or drag | Tap Fire in bursts to avoid overheating | Dash: Space | Pause: P</p>
+    <p class="hint">Move: Arrows/WASD, click or drag | Tap Fire in bursts to avoid overheating | Dash: Space | Pause: P</p>
   </main>
 
   <div id="overlay" class="overlay" hidden>
@@ -141,6 +142,6 @@
   <script src="../app-assets/mobile-runtime.js?v=2"></script>
   <script src="../app-assets/save-data.js?v=140"></script>
   <script src="../app-assets/arcade-ux.js?v=140"></script>
-  <script src="game.js?v=140" defer></script>
+  <script src="game.js?v=142" defer></script>
 </body>
 </html>
