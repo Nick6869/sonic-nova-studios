@@ -583,7 +583,6 @@ const BRICK_TYPES = {
     fill: "#7a2d2d",
     fill2: "#4a1717",
     stroke: "#210909",
-    icon: "BONE",
     text: "#f4e6cf",
     powerChance: 0.10
   },
@@ -594,7 +593,6 @@ const BRICK_TYPES = {
     fill: "#8c7250",
     fill2: "#4d3925",
     stroke: "#24160b",
-    icon: "X2",
     text: "#fff0cc",
     powerChance: 0.14
   },
@@ -2095,6 +2093,44 @@ function drawBackground(now) {
 
 }
 
+// Keep both bone types recognizable even before the WebP sprites decode.
+function drawBoneFallback(brick) {
+  ctx.save();
+  ctx.translate(brick.x, brick.y);
+  ctx.scale(BB_BRICK_W / 60, BB_BRICK_H / 22);
+  const ivory = ctx.createLinearGradient(0, 2, 0, 21);
+  ivory.addColorStop(0, "#fff7df");
+  ivory.addColorStop(.48, "#e9d8bb");
+  ivory.addColorStop(1, "#80604e");
+  ctx.fillStyle = ivory;
+  ctx.strokeStyle = "#422b24";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(10, 5);
+  ctx.quadraticCurveTo(30, 8, 50, 5);
+  ctx.bezierCurveTo(55, -4, 64, 5, 56, 11);
+  ctx.bezierCurveTo(64, 17, 55, 26, 50, 17);
+  ctx.quadraticCurveTo(30, 14, 10, 17);
+  ctx.bezierCurveTo(5, 26, -4, 17, 4, 11);
+  ctx.bezierCurveTo(-4, 5, 5, -4, 10, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  if (brick.type === "cracked") {
+    ctx.strokeStyle = "#94111b";
+    ctx.lineWidth = 2;
+    for (const x of [17, 39]) {
+      ctx.beginPath();
+      ctx.moveTo(x, 6);
+      ctx.lineTo(x + 4, 10);
+      ctx.lineTo(x + 1, 12);
+      ctx.lineTo(x + 5, 16);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 function drawBrick(brick, now) {
   const typeData = BRICK_TYPES[brick.type];
   const pulse = Math.sin(now * 0.006 + brick.pulse) * 0.5 + 0.5;
@@ -2116,6 +2152,8 @@ function drawBrick(brick, now) {
     ctx.shadowColor = brick.type === "cracked" ? "#ff455c" : "#f4e5cf";
     ctx.shadowBlur = brick.hitFlash > 0 ? 12 : 3;
     drawSprite(artwork[spriteType], SPRITE_SOURCE[spriteType], brick.x, brick.y, BB_BRICK_W, BB_BRICK_H);
+  } else if (spriteType) {
+    drawBoneFallback(brick);
   } else {
     const grad = ctx.createLinearGradient(brick.x, brick.y, brick.x, brick.y + BB_BRICK_H);
     grad.addColorStop(0, typeData.fill);
@@ -2139,7 +2177,7 @@ function drawBrick(brick, now) {
     ctx.globalAlpha = 1;
   }
 
-  if (!spriteType || !artwork[spriteType].ready) {
+  if (!spriteType) {
     ctx.strokeStyle = typeData.stroke;
     ctx.lineWidth = 2;
     ctx.stroke();
@@ -2158,7 +2196,7 @@ function drawBrick(brick, now) {
     ctx.stroke();
   }
 
-  if (!spriteType || !artwork[spriteType].ready) {
+  if (!spriteType) {
     ctx.fillStyle = typeData.text;
     ctx.font = typeData.boss ? "19px VT323" : "18px VT323";
     ctx.textAlign = "center";
