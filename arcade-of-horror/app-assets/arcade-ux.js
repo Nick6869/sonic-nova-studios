@@ -52,15 +52,25 @@
     applyPreferences();
   }
   let cabinetControls = null;
+  let objective=0, extra=false, started=false, stage=false, settled=false;
+  function advance(n=objective+1,bonus=false){
+    if(!stage || settled) return;
+    started=true; objective=Math.max(objective,Math.floor(n)); extra ||= bonus;
+    window.parent.arcadeHall.progress(gameId,objective,extra);
+  }
+  function abandon(){
+    if(stage && started && !settled){ settled=true;window.parent.arcadeHall.forfeit(); }
+  }
   let backgroundCount = 0;
   window.ArcadeUX = {
+    advance, inProgress:()=>!!(cabinetControls?.active()||cabinetControls?.inRun?.()),
     registerGame(controls) { cabinetControls = controls; },
-    confirmExit(leave) {
+    confirmExit(leave, retry=false) {
       if (!cabinetControls?.active() && !cabinetControls?.inRun?.()) return false;
       if (dialog.open && dialog.dataset.exitPrompt) return true;
       if (dialog.open) closeDialog();
       if (cabinetControls.active()) cabinetControls.pause(true);
-      openDialog("Leave this run?");
+      openDialog(retry?"Restart this run?":"Leave this run?");
       dialog.dataset.exitPrompt = "true";
       restoreDialogContent = () => { delete dialog.dataset.exitPrompt; };
       const keep = button("Keep playing", () => {
@@ -68,7 +78,7 @@
         if (cabinetControls.active()) cabinetControls.pause(false);
         focusGame();
       }, "aoh-primary");
-      content.append(element("p", "Leaving ends your current run."), keep, button("Leave run", () => { closeDialog(); leave(); }));
+      content.append(element("p",stage && started?"Leaving costs one Gauntlet life.":retry?"Your current run will end. A new run may use a daily boost.":"Leaving ends your current run."),keep,button(retry?"Restart":"Leave run",()=>{closeDialog();abandon();leave()}));
       keep.focus();
       return true;
     },
@@ -195,6 +205,21 @@
   };
   const gameId = location.pathname.split("/").filter(Boolean).find(part => Object.hasOwn(games, part));
   const game = games[gameId];
+  if(game && window!==window.parent){
+    try {stage=!!window.parent.arcadeHall?.isStage(gameId)} catch {}
+  }
+  if(stage){
+    // A fresh, disposable cabinet save keeps upgrades and boosts out of competitive runs.
+    const shared=window.localStorage, scratch=new Map();
+    const persistent=k=>k===key || k.startsWith("aoh:keys:");
+    Object.defineProperty(window,"localStorage",{configurable:true,value:{
+      getItem:k=>persistent(k)?shared.getItem(k):scratch.get(k)??null,
+      setItem:(k,v)=>persistent(k)?shared.setItem(k,v):scratch.set(k,String(v)),
+      removeItem:k=>persistent(k)?shared.removeItem(k):scratch.delete(k),
+      key:i=>Array.from(scratch.keys())[i]??null,get length(){return scratch.size}
+    }});
+    if(window.ArcadeDailyRewards) window.ArcadeDailyRewards.consumeBoost=()=>null;
+  }
   const horizontal = [["Left", "ArrowLeft"], ["Right", "ArrowRight"]];
   const directions = [...horizontal, ["Up", "ArrowUp"], ["Down", "ArrowDown"]];
   function actionKeys() {
@@ -381,6 +406,19 @@
     openDialog("How to play " + game.name);
     const back = button("Back", closeDialog);
     content.append(back);
+    const touch=matchMedia("(pointer:coarse)").matches;
+    const mobile={
+      "hell-climb":"Hold either arrow to steer. Shoot at maws. // marks fragile platforms.",
+      "flappy-bat":"Tap the flight area repeatedly. Hold Dive to drop quickly.",
+      "blood-tunnel":"Drag to steer. Hold Fire with another thumb. Shoot marked hazards for points. Dash through danger.",
+      "void-invaders":"Hold Fire and steer with the arrows, or enable Drag + autofire for one thumb.",
+      "horror-snake":"Swipe or press a direction. The bright ring marks your head.",
+      "bone-breaker":"Drag to aim, tap to launch and slide to catch. Tap Soulfire at 100%.",
+      "undead-arena":"Turn sideways. Slide between arrows to move diagonally. Hold Fire to use aim assist. Tap Dash to escape.",
+      "graveyard-crossing":"Tap an arrow for each hop. Land on mint edges in the river and follow the gold arrows in traffic."
+    };
+    const keys=actionKeys().map(([a,k])=>a+" · "+keyName(bindings[k]||k)).join("  /  ");
+    content.append(element("p",touch?mobile[gameId]:keys,"control-summary"));
     const tip = {
       "hell-climb": "Aim for the center stripe. Every fourth perfect landing pays souls, with larger payouts at eight and sixteen.",
       "flappy-bat": "Follow the bell-tower steps and the catacomb dips. Three daring moves in a row earn bonus coins.",
@@ -672,7 +710,7 @@
     if (!panel) return;
     const repeated = !!panel.querySelector(".aoh-run-result");
     clearResult();
-    const current = Math.floor(value);
+    const current = Math.floor(value); if(stage && gameId==="hell-climb") advance(current);
     const previous = Math.floor(best);
     const format = number => number.toLocaleString();
     const comparison = current > previous
@@ -688,11 +726,15 @@
     result.append(element("p", reason, "aoh-result-reason"), metrics);
     if (comparison) result.append(element("p", comparison));
     if (!repeated) {
-      try { window.parent.arcadeHall?.finish(gameId,current,result); } catch {}
+      try { window.parent.arcadeHall?.finish(gameId,current,result,objective,extra); settled=true; } catch {}
     }
-    result.append(target);
+    if(stage){
+      const done=button("Return to arcade",()=>window.parent.arcadeHall.home());
+      result.append(element("p","Gauntlet · Cabinet saves unchanged"),done);
+    } else result.append(target);
     const tryAgain = panel.querySelector(retry);
-    if (tryAgain) {
+    if(stage && tryAgain){tryAgain.hidden=true;tryAgain.style.setProperty("display","none","important")}
+    if (tryAgain && !stage) {
       const marker = document.createComment("Retry");
       tryAgain.before(marker);
       tryAgain.classList.add("aoh-result-retry");
@@ -701,6 +743,18 @@
         marker.replaceWith(tryAgain);
         tryAgain.classList.remove("aoh-result-retry");
       };
+    }
+    if(!stage){
+      const details=panel.querySelectorAll("#run-daily,#run-medal,#run-rank,#run-summary,#final-recap");
+      if(details.length){
+        panel.classList.remove("show-stats");
+        const toggle=button("Run details",()=>{
+          const open=panel.classList.toggle("show-stats");
+          toggle.textContent=open?"Hide details":"Run details";toggle.setAttribute("aria-expanded",String(open));
+        });
+        toggle.setAttribute("aria-expanded","false");
+        result.append(toggle);
+      }
     }
     panel.firstElementChild.after(result);
     panel.classList.add("aoh-result-panel");
@@ -825,6 +879,10 @@
         if (touchAction.parentElement !== parent) parent.append(touchAction);
       }
       const showSettings = playing && Boolean(cabinetControls?.active());
+      if(stage && showSettings && !started) advance(0);
+      if(stage && settled && showSettings && !document.querySelector(".aoh-run-result")){window.parent.arcadeHall.home();return;}
+      setClass("run-live",showSettings);
+      setClass("run-paused",showSettings && cabinetControls.paused());
       if (runSettings.hidden === showSettings) runSettings.hidden = !showSettings;
       const paused = playing && showSettings && cabinetControls.paused() && isVisible(pauseActions);
       if (keyHint.hidden !== (!paused || touch)) keyHint.hidden = !paused || touch;
@@ -840,14 +898,16 @@
       pauseSeen = paused;
       if (!playing) return;
       window.ArcadeDailyRewards?.closePanel();
-      const top = Math.max(48, hud.getBoundingClientRect().bottom + 4);
+      const sideHud = layout.arena && touch && width>=760 && height>=310 && landscape && !preferences.largeButtons;
+      setClass("arena-rails",!!sideHud);
+      const top = sideHud?5:Math.max(48, hud.getBoundingClientRect().bottom + 4);
       let left = 5, right = 5, bottom = 4;
       if (controls && !controls.hidden && !(preferences.hidePad && gameId === "horror-snake") && (touch || isVisible(controls))) {
-        if (landscape && gameId === "hell-climb" && touch && width >= 620) { left = right = 160; }
-        else if (landscape && layout.arena) { left = right = preferences.largeButtons ? 184 : 160; }
+        if (landscape && gameId === "hell-climb" && touch && width >= 620) { bottom=controls.getBoundingClientRect().height+8; }
+        else if (landscape && layout.arena && touch) { left = right = preferences.largeButtons ? 184 : 152; }
         else if (landscape && layout.split && touch) { left = right = 124; }
         else if (landscape && layout.side) left = preferences.largeButtons ? 194 : 174;
-        else bottom = controls.getBoundingClientRect().height + 16;
+        else bottom = controls.getBoundingClientRect().height + 8;
       }
       if (touchAction && touch) {
         if (landscape) left = right = 92;
@@ -918,6 +978,10 @@
     links.append(trophies, help, more, preferences);
     const brief = element("p", game.name, "hall-brief");
     try { brief.textContent = window.parent.arcadeHall?.brief(gameId) || ""; } catch { brief.textContent=""; }
+    if(stage){
+      links.replaceChildren(help,preferences);
+      document.body.classList.add("stage-run");
+    }
     home.append(brief,titlePlay, modeLabel, links);
     const back = button("Back", () => {
       window.ArcadeDailyRewards?.closePanel();
@@ -929,7 +993,13 @@
       if (details.querySelector("summary")?.textContent.trim().toLowerCase() === "instructions") details.dataset.aohTitleDuplicate = "";
     });
     const pauseHelp = button("How to play", guide, "aoh-pause-help");
-    document.querySelector(pausePanels[gameId])?.append(pauseHelp);
+    if(window.parent!==window && window.parent.arcadeHall){
+      const leave=button("Exit to arcade",()=>window.ArcadeUX.confirmExit(window.parent.arcadeHall.home),"aoh-pause-help leave-cabinet");
+      document.querySelector(pausePanels[gameId])?.append(leave);
+    }
+    const pauseGroup=document.querySelector(pausePanels[gameId]);
+    pauseGroup?.classList.add("pause-group");
+    pauseGroup?.append(pauseHelp);
     mount.prepend(back); mount.append(art, home);
     // Serpent Sin reuses its overlay for pause, mutations, and results.
     // Apply the title layout only while its actual title state is active.
@@ -962,6 +1032,34 @@
       };
       window.addEventListener("pagehide", backgroundPause);
       document.addEventListener("visibilitychange", () => { if (document.hidden) backgroundPause(); });
+      window.addEventListener("pagehide",abandon);
+      if(stage){
+        window.addEventListener("keydown",e=>{
+          if(settled && !e.target.closest?.(".aoh-run-result") && ["Space","Enter","KeyR"].includes(e.code)){e.preventDefault();e.stopImmediatePropagation()}
+        },true);
+      }
+      let approved=false;
+      window.addEventListener("click",e=>{
+        const control=e.target.closest?.("button");
+        if(!control || approved || dialog.open) return;
+        const action=control.innerText.trim();
+        if(!/^(retry|restart|main menu|quit|return to menu|new run|play again)$/i.test(action)) return;
+        if(stage && settled){e.preventDefault();e.stopImmediatePropagation();window.parent.arcadeHall.home();return}
+        if(!window.ArcadeUX.inProgress()) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        const retry=/retry|restart|new run/i.test(action);
+        window.ArcadeUX.confirmExit(()=>{
+          if(stage) return window.parent.arcadeHall.home();
+          approved=true;try{control.click()}finally{approved=false}
+        },retry && !stage);
+      },true);
+      window.addEventListener("keydown",e=>{
+        if(dialog.open || !window.ArcadeUX.inProgress() || e.ctrlKey||e.altKey||e.metaKey) return;
+        if((e.code==="KeyR" || (gameId==="flappy-bat" && e.code==="KeyM")) && !Object.values(bindings).includes(e.code)){
+          e.preventDefault();e.stopImmediatePropagation();
+          if(!cabinetControls.paused()) cabinetControls.pause(true);
+        }
+      },true);
       simplifyMenu();
       fitGameplay();
       enhanceTrophies(document.querySelector(game.list));
