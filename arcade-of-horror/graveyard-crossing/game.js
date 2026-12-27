@@ -1029,7 +1029,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
       return;
     }
 
-    game.graves.add(graveCol);
+    game.graves.add(graveCol); window.ArcadeUX.advance(1);
     game.runGraves += 1;
     if (game.firstGrave === null) {
       game.firstGrave = graveCol;
@@ -1658,6 +1658,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   }
 
   function drawSafeRow(y, row) {
+  ctx.save();ctx.fillStyle="#93facd";ctx.fillRect(0,y+2,W,3);ctx.restore();
     const grad = ctx.createLinearGradient(0, y, 0, y + CELL);
     grad.addColorStop(0, row === 14 ? "rgba(49, 71, 46, 0.86)" : "rgba(35, 58, 41, 0.76)");
     grad.addColorStop(1, row === 14 ? "rgba(26, 44, 31, 0.82)" : "rgba(17, 32, 23, 0.78)");
@@ -1743,7 +1744,8 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     ctx.fillStyle = color;
     ctx.strokeStyle = "#131114";
     ctx.lineWidth = 4;
-    const marker = lane.speed > 0 ? "›" : "‹";
+    ctx.font="bold 28px monospace";ctx.fillStyle="#ffdb97";
+    const marker = lane.speed > 0 ? "»" : "«";
     ctx.strokeText(marker, 13, y + CELL / 2);
     ctx.strokeText(marker, W - 13, y + CELL / 2);
     ctx.fillText(marker, 13, y + CELL / 2);
@@ -1929,6 +1931,8 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
 
   function drawWaterCarrier(entity, lane) {
     const y = rowY(lane.row) + CELL / 2 + Math.sin(entity.wobble) * 2;
+    ctx.save();ctx.strokeStyle="#9efce3";ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(entity.x+6,y-18);ctx.lineTo(entity.x+entity.width-6,y-18);ctx.stroke();ctx.restore();
     const spriteName = entity.look || "coffin";
     if (canDrawSprite(spriteName)) {
       drawEntityShadow(entity.x + 10, rowY(lane.row) + 36, entity.width - 20, 8, 0.28);
@@ -2289,7 +2293,9 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     const y = rowY(player.row) + CELL / 2;
     ctx.save();ctx.strokeStyle=player.ward?"#ffdf75":"#67fff1";ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(x,y,22,0,TAU);ctx.stroke();ctx.restore();
-    window.ArcadeUX.drawMarker(ctx, x, y, 24, "#9ef6ff");
+    window.ArcadeUX.drawMarker(ctx,x,y,24,"#9ef6ff");
+    ctx.save();ctx.fillStyle="#fff1ac";ctx.shadowColor="#ffc540";ctx.shadowBlur=12;
+    ctx.beginPath();ctx.moveTo(x,y-25);ctx.lineTo(x-8,y-36);ctx.lineTo(x+8,y-36);ctx.fill();ctx.restore();
     const flicker = 0.85 + Math.sin(elapsed * 9) * 0.08 + Math.sin(elapsed * 17) * 0.05;
     player.pulse = Math.max(0, player.pulse - 0.08);
 
