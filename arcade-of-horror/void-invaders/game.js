@@ -3394,7 +3394,7 @@ function damageEnemy(enemy, enemyIndex, bulletX, bulletY, damage = 1) {
     return false;
   }
 
-  const defeated = v_enemies.splice(enemyIndex, 1)[0];
+  const defeated = v_enemies.splice(enemyIndex, 1)[0]; window.ArcadeUX.advance();
 
   addComboScore(defeated.points, defeated.x, defeated.y);
   awardAceSalvage(defeated);
@@ -3598,7 +3598,7 @@ function collectPowerUp(powerUp) {
 
 function triggerVoidBomb() {
   const destroyed = Math.min(10, v_enemies.length);
-  runStats.bombKills += destroyed;
+  runStats.bombKills += destroyed; for(let k=0;k<destroyed;k++) window.ArcadeUX.advance();
   checkTrophies();
 
   const targets = v_enemies
@@ -5679,6 +5679,7 @@ function drawBossHealthBar() {
 }
 
 function drawPlayerBullet(b) {
+  ctx.save();ctx.fillStyle="#71fff7";ctx.fillRect(b.x-1.5,b.y,3,14);ctx.restore();
   const color = b.type === "surge"
     ? "#ff87c5"
     : b.type === "laser"
@@ -5705,6 +5706,7 @@ function drawPlayerBullet(b) {
 }
 
 function drawEnemyBullet(b) {
+  ctx.save();ctx.fillStyle="#170316";ctx.beginPath();ctx.arc(b.x,b.y,b.type==="heavy"?11:9,0,Math.PI*2);ctx.fill();ctx.restore();
   const isHeavy = b.type === "heavy";
   const color = b.type === "aimed" ? "#ff4d7a" : b.type === "spread" ? "#c48cff" : "#ffe66d";
   const glowSize = isHeavy ? 14 : 11;
@@ -5901,6 +5903,7 @@ function drawWaveLabel() {
 }
 
 function drawContractStatus() {
+  if(v_enemies.some(e=>e.y<68)) return;
   if (!v_contract) return;
 
   const completed = isContractComplete(v_contract);
