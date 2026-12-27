@@ -1839,7 +1839,7 @@ function handleFoodEaten(now) {
   const points = isClassicMode() ? 1 : 1 + streakBonus;
   score += points;
   runStats.pickups += 1;
-  runStats.brains += 1;
+  runStats.brains += 1; window.ArcadeUX.advance(runStats.brains);
   if (wasPhasing) runStats.phasePickups += 1;
   runStats.maxStreak = Math.max(runStats.maxStreak, streak);
   eatFlash = 1;
@@ -3485,7 +3485,7 @@ function drawFood(time) {
   const y = food.y * TILE + TILE / 2;
   const pulse = 1 + Math.sin(time * 0.008 + food.pulseOffset) * 0.12;
   const size = TILE * 1.05 * pulse;
-  window.ArcadeUX.drawMarker(ctx, x, y, TILE * 0.56, "#ffd789");
+  window.ArcadeUX.drawMarker(ctx, x, y, TILE * 0.68 * pulse, "#ffdf80");
   ctx.save();
   ctx.strokeStyle = "#ffde9c";
   ctx.lineWidth = 2;
@@ -3559,6 +3559,10 @@ function drawFallbackFood(x, y, size) {
 }
 
 function drawSnake(time) {
+  ctx.save();ctx.strokeStyle="#98c9b51c";ctx.lineWidth=1;ctx.beginPath();
+  for(let x=0;x<=canvas.width;x+=TILE){ctx.moveTo(x,0);ctx.lineTo(x,canvas.height)}
+  for(let y=0;y<=canvas.height;y+=TILE){ctx.moveTo(0,y);ctx.lineTo(canvas.width,y)}
+  ctx.stroke();ctx.strokeStyle="#8bddbc88";ctx.lineWidth=4;ctx.strokeRect(2,2,canvas.width-4,canvas.height-4);ctx.restore();
   const phasing = isPhaseActive(time);
   const canDrawSprites = areSnakeSpritesReady();
 
@@ -3569,7 +3573,7 @@ function drawSnake(time) {
     ctx.save();
     ctx.fillStyle = phasing ? "#51efff55" : "#bbd75442";
     ctx.beginPath();ctx.arc(x+TILE/2,y+TILE/2,TILE*.48,0,Math.PI*2);ctx.fill();
-    ctx.lineWidth = i===0 ? 3 : 1.5;
+    ctx.lineWidth = i===0 ? 5 : 2; if(i===0){ctx.shadowColor="#50fff0";ctx.shadowBlur=12;}
     ctx.strokeStyle = i===0 ? "#88faff" : i%3===0 ? "#fce582" : "#b6cd6d";
     ctx.stroke();ctx.restore();
     const isHead = i === 0;
