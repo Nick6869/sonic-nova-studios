@@ -1215,7 +1215,7 @@ function killZombie(index) {
 
   maybeDropPickup(z);
   if (z_zombiesToKill <= 0) {
-    z_level++;
+    z_level++; window.ArcadeUX.advance(1);
     playSound("win");
     showUpgradeChoices();
   }
@@ -1720,6 +1720,8 @@ function drawZombies() {
     ctx.beginPath(); ctx.arc(z.x,z.y,s*.63,0,Math.PI*2);
     ctx.strokeStyle=z.ranged?"#deb2ff":z.explosive?"#ffc53a":"#ff7864";
     ctx.lineWidth=2.5;ctx.stroke();ctx.restore();
+    ctx.save();ctx.fillStyle=z.ranged?"#f5beff":z.explosive?"#ffcb58":"#ff795c";
+    ctx.beginPath();ctx.moveTo(z.x,z.y-s*.76);ctx.lineTo(z.x-6,z.y-s*.76-8);ctx.lineTo(z.x+6,z.y-s*.76-8);ctx.fill();ctx.restore();
     drawZombieTelegraph(z);
     drawZombieSilhouette(z);
     if (spriteReady(z.sprite)) {
@@ -1783,6 +1785,9 @@ function drawZombieSilhouette(z) {
 }
 
 function drawPlayer() {
+  ctx.save();const beacon=ctx.createRadialGradient(z_player.x,z_player.y,15,z_player.x,z_player.y,56);
+  beacon.addColorStop(0,"#62f8ff50");beacon.addColorStop(1,"#22dbfb00");
+  ctx.fillStyle=beacon;ctx.fillRect(z_player.x-56,z_player.y-56,112,112);ctx.restore();
   const angle = Math.atan2(z_player.dir.y, z_player.dir.x);
   ctx.save();ctx.translate(z_player.x,z_player.y);
   ctx.strokeStyle=z_dashCooldown>0?"#8eb2c2":"#69f9ff";ctx.lineWidth=3;
@@ -2254,8 +2259,20 @@ touchFireBtn.addEventListener("lostpointercapture", releaseTouchFire);
 
 document.querySelectorAll("[data-input]").forEach((button) => {
   const input = button.dataset.input;
+  // Slide across the four buttons or hold a diagonal without lifting a thumb.
+  button.addEventListener("pointermove",e=>{
+    if(!touchDirections.has(e.pointerId)) return;
+    const rect=button.parentElement.getBoundingClientRect();
+    const x=e.clientX-rect.x-rect.width/2,y=e.clientY-rect.y-rect.height/2;
+    const limit=Math.max(10,Math.hypot(x,y)*.39);
+    touchDirections.set(e.pointerId,Math.abs(x)>limit?(x<0?"ArrowLeft":"ArrowRight"):"");
+    touchDirections.set("axis"+e.pointerId,Math.abs(y)>limit?(y<0?"ArrowUp":"ArrowDown"):"");
+    document.querySelectorAll("[data-input]").forEach(b=>b.classList.toggle("held",[...touchDirections.values()].includes(b.dataset.input)));
+  });
   const release = event => {
     touchDirections.delete(event.pointerId);
+    touchDirections.delete("axis"+event.pointerId);
+    document.querySelectorAll("[data-input]").forEach(b=>b.classList.toggle("held",[...touchDirections.values()].includes(b.dataset.input)));
     button.classList.toggle("held", [...touchDirections.values()].includes(input));
   };
   button.addEventListener("pointerdown", (event) => {
