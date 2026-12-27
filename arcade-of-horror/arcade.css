@@ -269,31 +269,6 @@ button {
   box-shadow: 0 0 16px rgba(83, 223, 255, 0.28);
 }
 
-.studio-home-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--bone);
-  text-decoration: none;
-}
-
-.cabinet-top .studio-home-link {
-  min-height: 36px;
-  margin-left: auto;
-  padding: 0 10px;
-  border: 1px solid rgba(83, 223, 255, 0.35);
-  border-radius: 7px;
-  background: var(--panel-high);
-  font: 700 0.75rem var(--ui);
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-.studio-home-link:hover,
-.studio-home-link:focus-visible {
-  color: var(--ember);
-}
-
 .cabinet-light {
   margin-left: auto;
   width: 8px;
@@ -1379,4 +1354,59 @@ html body .marquee{background:linear-gradient(93deg,#090912 6%,#130e1bdc 42%,#12
  .hero-actions:has(.aoh-lobby-tools){margin-top:9px}
  .hero .hall-tools{display:grid;grid-template-columns:1fr 1fr;margin-top:7px}
  .hero .hall-tools button:first-child{grid-column:1/-1}
+}
+
+/* V16 · Cabinet films and trophy shelves */
+.cabinet-art{position:relative;display:block;width:100%;overflow:hidden}
+.cabinet-art .card-art{display:block}
+.cabinet-art .reel{position:absolute;display:none;inset:0;margin:auto;aspect-ratio:1;max-width:100%;height:100%;background-size:1200% 100%;background-repeat:no-repeat;box-shadow:0 0 28px #000}
+body:not(.playing).show-reels .reel,.game-card:focus-visible .reel{display:block}
+@media(hover:hover){body:not(.playing) .game-card:hover .reel{display:block}}
+@keyframes showcase{to{background-position:100% 0}}
+@keyframes glowSign{0%,100%{text-shadow:0 0 6px #ff94654d}50%{text-shadow:0 0 22px #ff744488,0 0 42px #b221b288}}
+@keyframes mist{to{transform:translateX(60%)}}
+@media(prefers-reduced-motion:no-preference){
+html:not(.aoh-reduced-motion) .reel{animation:showcase 1.55s steps(11,end) infinite alternate}
+html:not(.aoh-reduced-motion) .hero-title{animation:glowSign 6s ease-in-out infinite}
+html:not(.aoh-reduced-motion) .hero:after{content:"";position:absolute;inset:0 20% 0 0;pointer-events:none;background:radial-gradient(ellipse at 28% 90%,#c579ff15,transparent 54%);animation:mist 13s ease-in-out infinite alternate}
+}
+#dailyFeatured{cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.hall-tools button[aria-pressed=true]{border-color:#8be9ff;color:#8be9ff}
+#hall .trophy-shelf{display:grid;grid-template-columns:48px 1fr auto;align-items:center;text-align:left;column-gap:11px;border-left:3px solid var(--cabinet);background:linear-gradient(105deg,#251b29,#0e0913)}
+#hall .trophy-shelf img{grid-row:1/4;width:48px;height:67px;object-fit:cover}
+#hall .trophy-shelf strong{grid-column:2;grid-row:1;font: bold 17px Georgia;color:#fff0d8}
+#hall .trophy-shelf span{grid-column:2/4;grid-row:2}
+#hall .trophy-shelf progress{grid-column:2/4;grid-row:3;accent-color:var(--cabinet);width:100%;height:9px;margin:0}
+#hall .trophy-shelf small{grid-column:3;grid-row:1;color:var(--cabinet)}
+@media(max-width:760px){
+ .hero .hall-tools button:first-child{grid-column:auto}
+ .hero .hall-tools button{font-size:12px;padding-inline:5px;min-height:44px}
+ .hero .hall-tools{gap:5px}
+}
+
+.studio-home-link{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 10px;color:#cff5ff;border:1px solid #53dfff59;border-radius:6px;font:700 .75rem var(--ui);text-decoration:none;background:#102133}.studio-home-link:focus-visible,.studio-home-link:hover{border-color:#53dfff}@media(max-width:620px){.player-actions .studio-home-link{display:none}.cabinet-top .studio-home-link{font-size:10px;padding:0 5px}}
+
+.studio-home-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bone);
+  text-decoration: none;
+}
+
+.cabinet-top .studio-home-link {
+  min-height: 36px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid rgba(83, 223, 255, 0.35);
+  border-radius: 7px;
+  background: var(--panel-high);
+  font: 700 0.75rem var(--ui);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.studio-home-link:hover,
+.studio-home-link:focus-visible {
+  color: var(--ember);
 }

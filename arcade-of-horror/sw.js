@@ -1,8 +1,16 @@
-const CACHE_VERSION = "arcade-of-horror-v44";
+const CACHE_VERSION = "arcade-of-horror-v46";
 const PRECACHE = `${CACHE_VERSION}-precache`;
 const RUNTIME = `${CACHE_VERSION}-runtime`;
 
 const BUNDLE_ASSETS = [
+  "./hub-assets/preview-hell-climb.webp",
+  "./hub-assets/preview-flappy-bat.webp",
+  "./hub-assets/preview-void-invaders.webp",
+  "./hub-assets/preview-blood-tunnel.webp",
+  "./hub-assets/preview-bone-breaker.webp",
+  "./hub-assets/preview-undead-arena.webp",
+  "./hub-assets/preview-horror-snake.webp",
+  "./hub-assets/preview-graveyard-crossing.webp",
   "./hub-assets/mini-background.webp",
   "./hub-assets/mini-bloodtunnel.webp",
   "./hub-assets/mini-bonebreaker.webp",
@@ -262,7 +270,7 @@ const bundleUrls = new Set(BUNDLE_ASSETS.map(asset => new URL(asset, SCOPE_URL).
 const CORE_ASSETS = BUNDLE_ASSETS.filter(asset =>
   /^\.\/[^/]+$/.test(asset) ||
   asset.startsWith("./app-assets/") ||
-  asset.startsWith("./hub-assets/mini-") ||
+  asset.startsWith("./hub-assets/preview-") || asset.startsWith("./hub-assets/mini-") ||
   asset === "./hub-assets/channels4_profile.jpg"
 );
 const offlineMarker = new URL("./.offline-package-ready", SCOPE_URL).href;

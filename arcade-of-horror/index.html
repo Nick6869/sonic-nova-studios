@@ -21,13 +21,13 @@
   <link rel="icon" type="image/png" sizes="192x192" href="app-assets/icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="app-assets/icons/icon-180.png" />
   <link rel="preload" as="image" href="hub-assets/mini-background.webp" />
-  <link rel="stylesheet" href="arcade.css?v=140" />
+  <link rel="stylesheet" href="arcade.css?v=160" />
   <script src="app-assets/developer-mode.js?v=1" defer></script>
   <script src="app-assets/mobile-runtime.js?v=2" defer></script>
-  <link rel="stylesheet" href="app-assets/arcade-ux.css?v=140" />
+  <link rel="stylesheet" href="app-assets/arcade-ux.css?v=160" />
   <script src="app-assets/save-data.js?v=140" defer></script>
-  <script src="app-assets/arcade-ux.js?v=140" defer></script>
-  <script src="arcade.js?v=140" defer></script>
+  <script src="app-assets/arcade-ux.js?v=160" defer></script>
+  <script src="arcade.js?v=160" defer></script>
 </head>
 <body class="app-booting">
   <section class="launch-screen" id="launchScreen" role="status" aria-live="polite" aria-busy="true">
@@ -50,6 +50,7 @@
       <div class="cabinet-top">
         <img class="studio-mark" src="hub-assets/channels4_profile.jpg" alt="" />
         <p><strong>Sonic Nova Studios</strong><span>Presents</span></p>
+        <a class="studio-home-link" href="../">Studio Home</a>
         <a class="studio-home-link" href="../">Studio Home</a>
         <span class="cabinet-light"></span>
       </div>
@@ -116,6 +117,7 @@
         <h2 id="playingTitle">Game</h2>
       </div>
       <div class="player-actions">
+        <a class="bar-button studio-home-link" href="../">Studio Home</a>
         <a class="bar-button studio-home-link" href="../">Studio Home</a>
         <button class="bar-button" id="fullscreenButton" type="button" aria-pressed="false">
           Fullscreen

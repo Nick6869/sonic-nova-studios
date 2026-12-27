@@ -470,7 +470,10 @@
       image.alt = "";
       image.decoding = "async";
       image.loading = index < 4 ? "eager" : "lazy";
-      card.append(image);
+      const stageArt=makeElement("span","cabinet-art");
+      const reel=makeElement("span","reel");
+      reel.style.backgroundImage="url('hub-assets/preview-"+game.id+".webp')";
+      stageArt.append(image,reel);card.append(stageArt);
 
       progressPrimary.dataset.progressPrimary = "";
       progressSecondary.dataset.progressSecondary = "";
@@ -567,6 +570,7 @@
   }
 
   function showArcade() {
+    challenge=null;
     const returnedFrom = currentGame?.id;
     arcadeScreen.hidden = false;
     playerScreen.hidden = true;
@@ -640,7 +644,7 @@
   function isTouchSizedViewport() {
     return (
       window.matchMedia?.("(pointer: coarse)").matches ||
-      Math.min(window.innerWidth, window.innerHeight) < 760
+      (navigator.maxTouchPoints > 0 && !matchMedia("(pointer: fine)").matches)
     );
   }
 
@@ -892,7 +896,7 @@
     }
 
     try {
-      await navigator.serviceWorker.register("sw.js?v=42", { scope: "./" });
+      await navigator.serviceWorker.register("sw.js?v=46", { scope: "./" });
       const registration = await navigator.serviceWorker.ready;
       updateLaunchStatus("Arcade ready");
       if (registration.active) connectOfflineTools(registration.active);
@@ -923,7 +927,7 @@
   window.arcadeHandleAndroidBack = () => {
     if(tour.open){tour.close();return true;}
     if (!currentGame) return window.ArcadeUX?.back() || false;
-    if (gameFrame.contentWindow?.ArcadeUX?.back()) return true;
+    const ux=gameFrame.contentWindow?.ArcadeUX; if(ux?.back() || ux?.confirmExit(returnToArcade)) return true;
     returnToArcade();
     return true;
   };
@@ -958,7 +962,29 @@
         event.data?.type === "arcade-cabinet-ready" && event.data.cabinet === currentGame?.id) finishFrameLoading();
   });
 
-  window.addEventListener("hashchange", route);
+  function guard(leave) {
+    return currentGame && gameFrame.contentWindow?.ArcadeUX?.confirmExit(leave);
+  }
+  window.addEventListener("hashchange", () => {
+    if(currentGame && location.hash!=="#game/"+currentGame.id) {
+      const destination=location.href;
+      if(guard(()=>{history.replaceState(null,"",destination);route()})){
+        history.pushState(null,"","#game/"+currentGame.id);
+        return;
+      }
+    }
+    route();
+  });
+  document.addEventListener("click",event=>{
+    const link=event.target.closest("a.studio-home-link");
+    if(link && guard(()=>{leavingStudio=true;location.assign(link.href)})) event.preventDefault();
+  });
+  let leavingStudio=false;
+  window.addEventListener("beforeunload",e=>{
+    if(!leavingStudio && currentGame && gameFrame.contentWindow?.ArcadeUX?.inProgress()){
+      e.preventDefault();e.returnValue="";
+    }
+  });
   window.addEventListener("focus", refreshGameProgress);
   window.addEventListener("storage", refreshGameProgress);
   window.addEventListener("arcade-save-changed", refreshGameProgress);
@@ -987,7 +1013,13 @@
   syncFullscreenState();
   // The hall owns cross-cabinet progression. Individual saves stay independent.
   const ledgerKey = "aoh:hall:v1";
-  const targets = [100, 3, 120, 100, 100, 100, 3, 50];
+  const targets = [100,5,12,500,12,1,5,1];
+  const goals = ["H","Gaps","Kills","m","Bricks","Wave","Brains","Grave"];
+  let challenge = null, stageLives=0;
+  function startStage(id, replace=false) {
+    challenge = id; stageLives=readHall().lives;
+    navigateToGame(id,{immersive:true,replace});
+  }
   const week = () => Math.floor((localCalendarDay() / 86400000 + 3) / 7);
   const count = n => Number.isSafeInteger(n) && n > 0 ? Math.min(n, 1e9) : 0;
   function readHall() {
@@ -1015,9 +1047,15 @@
   document.body.append(tour);
   const tools = makeElement("div","hall-tools");
   const profile = makeElement("button","hall-profile");
+  const preview = makeElement("button","preview-toggle","Previews");
   const random = makeElement("button","","Random game");
   const relay = makeElement("button","");
-  tools.append(profile,random,relay);
+  tools.append(profile,random,preview,relay);
+  preview.setAttribute("aria-pressed","false");
+  preview.onclick=()=>{
+    const on=document.body.classList.toggle("show-reels");
+    preview.setAttribute("aria-pressed",String(on));preview.textContent=on?"Cabinets":"Previews";
+  };
   document.querySelector(".hero").append(tools);
   function refreshHall() {
     const h = readHall(), s = stats(h);
@@ -1025,7 +1063,7 @@
     relay.textContent = h.lives ? "Gauntlet · " + (h.stage+1) + "/8" : "Gauntlet";
     document.body.classList.toggle("hall-champion",h.wins > 0);
   }
-  const goalText = i => (i === 0 ? "Reach height " : "Score ") + targets[i];
+  const goalText = i => ["Climb to 100","Clear 5 gaps","Destroy 12 invaders","Fly 500 m and shoot 1 hazard","Break 12 bricks","Clear wave 1","Eat 5 brains","Seal 1 grave"][i];
   function openRoom() {
     const h = readHall(), s = stats(h);
     const visited = h.runs.filter(Boolean).length;
@@ -1036,13 +1074,20 @@
     bar.max=100; bar.value=s.xp%100; bar.setAttribute("aria-label","Level progress");
     tour.replaceChildren(close,makeElement("h2","","Trophy room"),
       makeElement("p","","Level " + s.level + "  ·  " + s.xp + " XP  ·  " + s.trophies + "/414 trophies"),bar,
-      makeElement("p","","5 XP per finished run · 10 per trophy. Run counts start with V14."),
+      makeElement("p","","5 XP per finished run · 10 per trophy. Earn bronze with one trophy, silver at halfway and gold for a full set."),
       makeElement("h3","","Weekly circuit  ·  "+Math.min(done,4)+"/4"),
       makeElement("p","",done >= 4 ? "Complete! 100 XP earned. New circuit Monday." : "Finish a run in four different games by Monday for 100 XP."));
     for (const [i,g] of games.entries()) {
       const row = makeElement("button","hall-row");
       row.append(makeElement("strong","",(h.marks[i] ? "✓ " : "")+g.title),
         makeElement("span","",h.runs[i]+(h.runs[i]===1?" run · ":" runs · ")+readTrophyCount(g.id)+"/"+trophyTotals[g.id]+" trophies"));
+      const earned=readTrophyCount(g.id), total=trophyTotals[g.id];
+      const meter=document.createElement("progress");
+      meter.max=total;meter.value=earned;meter.setAttribute("aria-label",g.title+" trophies");
+      row.style.setProperty("--cabinet",g.accent);
+      row.classList.add("trophy-shelf");
+      row.prepend(Object.assign(document.createElement("img"),{src:g.art,alt:""}));
+      row.append(meter,makeElement("small","",earned===total?"Gold":earned>=total/2?"Silver":earned?"Bronze":"Unranked"));
       row.onclick=()=>{tour.close(); navigateToGame(g.id,{immersive:true});};
       tour.append(row);
     }
@@ -1057,36 +1102,56 @@
     const close=makeElement("button","hall-close","Close");
     close.onclick=()=>tour.close();
     tour.replaceChildren(close,makeElement("h2","","Arcade Gauntlet"),
-      makeElement("p","","Clear all eight targets with three lives. Finish a run to bank your score. A miss costs one life. Play other cabinets freely."),
+      makeElement("p","","Three lives for eight games. Finish your run to bank the objective. A miss or abandoning a started attempt costs a life. Standard equipment, no daily boosts. Only hall progress carries over. Open a cabinet from the arcade for free play."),
       makeElement("p","","Win 200 XP and a gold marquee. Progress saves between games."));
     games.forEach((g,i)=>tour.append(makeElement("div","hall-row"+(i===h.stage?" current":""),(i<h.stage?"✓ ":i+1+". ")+g.title+"  ·  "+goalText(i))));
     const launch=makeElement("button","hall-launch",(h.lives?"Continue":"Start")+" · "+games[h.stage].title+" · "+(h.lives||3)+" lives");
     launch.onclick=()=>{
       if (!h.lives) h.lives=3;
       if (!saveHall(h)) {launch.textContent="Allow local storage to start";return;}
-      refreshHall(); tour.close(); navigateToGame(games[h.stage].id,{immersive:true});
+      refreshHall(); tour.close(); startStage(games[h.stage].id);
     };
     tour.append(launch); tour.showModal();tour.scrollTop=0;
   }
+  dailyFeatured.tabIndex=0;dailyFeatured.setAttribute("role","button");
+  dailyFeatured.onclick=()=>navigateToGame(dailyFeaturedGame().id,{immersive:true});
+  dailyFeatured.onkeydown=e=>{if(["Enter"," "].includes(e.key)){e.preventDefault();dailyFeatured.click()}};
   profile.onclick=openRoom; relay.onclick=openTour;
   random.onclick=()=>navigateToGame(games[Math.floor(Math.random()*games.length)].id,{immersive:true});
   window.arcadeHall = {
     brief(id) {
       const h=readHall();
-      if(h.lives && games[h.stage].id===id) return "Gauntlet · "+goalText(h.stage)+" · "+h.lives+(h.lives===1?" life":" lives");
+      if(challenge===id && h.lives && games[h.stage].id===id) return "Gauntlet · "+goalText(h.stage)+" · "+h.lives+(h.lives===1?" life":" lives");
       const p=readGameProgress(id);
       return p.hasRecord ? p.primary : games.find(g=>g.id===id)?.description;
     },
-    finish(id,score,section) {
+    home:returnToArcade, isStage(id) { return challenge===id; },
+    progress(id,n,extra) {
+      if(challenge!==id) return;
+      const i=games.findIndex(g=>g.id===id);
+      const text=goals[i]+" "+Math.floor(n)+"/"+targets[i]+(i===3?" · "+(extra?"✓":"0/1"):"");
+      const status=text+" · "+stageLives+"♥"; if(playingTitle.textContent!==status)playingTitle.textContent=status;
+    },
+    forfeit() {
+      if(!challenge) return;
+      const h=readHall();
+      if(h.lives && games[h.stage].id===challenge) {
+        if(--h.lives===0) h.stage=0;
+        saveHall(h);
+      }
+      challenge=null;
+    },
+    finish(id,score,section,objective=0,extra=false) {
       if (currentGame?.id!==id || !Number.isFinite(score)) return;
       const i=games.findIndex(g=>g.id===id),h=readHall();
-      let message="+5 XP";
+      let message="+5 Arcade XP";
       h.runs[i]++;
       if(!h.marks[i] && h.marks.filter(Boolean).length===3){h.crowns++;message+=" · Weekly circuit +100 XP";}
       h.marks[i]=true;
       let next=false;
-      if(h.lives && i===h.stage) {
-        if(score>=targets[i]){
+      if(challenge===id && h.lives && i===h.stage) {
+        challenge=null; playingTitle.textContent=games[i].title;
+        if(objective>=targets[i] && (i!==3 || extra)){
           if(++h.stage===games.length){h.wins++;h.stage=h.lives=0;message+=" · Gauntlet won! +200 XP";}
           else {next=true;message+=" · Stage cleared";}
         } else if(--h.lives===0){h.stage=0;message+=" · Gauntlet over";}
@@ -1096,7 +1161,7 @@
       section.append(makeElement("p","hall-earned",message));
       if(next) {
         const b=makeElement("button","hall-launch","Next · "+games[h.stage].title);
-        b.onclick=()=>navigateToGame(games[h.stage].id,{immersive:true,replace:true});
+        b.onclick=()=>startStage(games[h.stage].id,true);
         section.append(b);
       }
     }
