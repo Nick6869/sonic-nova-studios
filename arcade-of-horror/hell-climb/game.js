@@ -3844,6 +3844,7 @@ function updateTower() {
       for (const item of t_floatTexts) item.y += diff;
       t_maxHeight += diff;
       score = Math.floor(t_maxHeight / 10);
+      bestEl.textContent=String(Math.max(score,best)); window.ArcadeUX.advance(score);
       if (best > 0 && score > best && !t_newBestAnnounced) {
         t_newBestAnnounced = true;
         t_bestFlash = 120;
@@ -5863,6 +5864,12 @@ function drawPlatformRim(p, alpha = 1) {
     boost: "#ff8a18",
   };
   const color = colorByType[p.type] || colorByType.normal;
+  if(alpha>0.4 && ["moving","break","vanish","boost"].includes(p.type)){
+    ctx.save();ctx.globalAlpha=alpha;ctx.textAlign="center";ctx.font="bold 16px monospace";
+    ctx.fillStyle=p.type==="break"?"#ffbe74":color;ctx.strokeStyle="#110b18";ctx.lineWidth=3;
+    const glyph={moving:"↔",break:"//",vanish:"···",boost:"↑↑"}[p.type];
+    ctx.strokeText(glyph,p.x+p.w/2,p.y-3);ctx.fillText(glyph,p.x+p.w/2,p.y-3);ctx.restore();
+  }
   const glow = p.type === "normal" ? 0 : 10;
   const pulse = p.type === "boost" || p.type === "vanish"
     ? 0.72 + Math.sin(gameTime * 0.16 + p.y) * 0.18
