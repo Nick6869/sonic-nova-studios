@@ -487,7 +487,7 @@ let ritualDurationBonus = 0;
 let chillOnWaveStart = false;
 
 const LEVEL_THEMES = [
-  { name: "Graveyard Gate", flavor: "THE WALL OF BONES WAKES", tint: "#9d1027", pattern: "solid", rows: 3, speedBoost: 0 },
+  { name: "Graveyard Gate", flavor: "THE WALL OF BONES WAKES", tint: "#9d1027", pattern: "crypt", rows: 4, speedBoost: 0 },
   { name: "Ossuary Steps", flavor: "RELIQUARIES HUM BELOW", tint: "#d18a4d", pattern: "steps", rows: 4, speedBoost: 0.14 },
   { name: "Rot Chapel", flavor: "CURSES BREATHE IN THE STONE", tint: "#7b38ae", pattern: "windows", rows: 5, speedBoost: 0.3 },
   { name: "Blood Belfry", flavor: "THE BELLS WANT A SACRIFICE", tint: "#d9233f", pattern: "bossBell", rows: 6, speedBoost: 0.48 },
@@ -1185,6 +1185,7 @@ function getBrickType(row, col, level) {
 }
 
 function shouldPlaceBrick(row, col, rows, pattern) {
+  if(pattern==="crypt") return row===0 || row===2 || (row===1 ? ![2,5].includes(col) : [1,3,4,6].includes(col));
   if(currentVow === "blood" && bb_level <= 3) {
     const crypt = [
       ["11011011","11111111","01100110"],
@@ -1632,6 +1633,7 @@ function bounceBallOffBrick(ball, brick) {
 }
 
 function awardDestroyedBrick(brick, blasted = false) {
+  window.ArcadeUX.advance();
   const typeData = BRICK_TYPES[brick.type];
   brick.status = 0;
   runStats.bricks += 1;
@@ -2310,6 +2312,8 @@ function drawPowerups(now) {
 }
 
 function drawPaddle() {
+  ctx.save();ctx.fillStyle="#ffdc91";ctx.shadowBlur=10;ctx.shadowColor="#ff902a";
+  ctx.fillRect(bb_paddle.x,bb_paddle.y-5,bb_paddle.w,3);ctx.restore();
   ctx.save();
 
   if (magnetRadius > 0) {
@@ -2363,6 +2367,7 @@ function drawBalls() {
   bb_balls.forEach(b => {
     ctx.save();
 
+    window.ArcadeUX.drawMarker(ctx,b.x,b.y,b.r+2,"#ffe8a9");
     const trail = b.trail || [];
     const ballColor = ritualTimer > 0 ? "#ff7686" : slowTimer > 0 ? "#b8ffd3" : "#f2edf8";
     trail.forEach((t, index) => {
@@ -2519,10 +2524,26 @@ function drawBreaker() {
   }
 
   drawBackground(now);
+  // A recessed rose window behind the bones stays dim enough to track the ball.
+  ctx.save();ctx.translate(canvas.width*.5,canvas.height*.55);
+  ctx.strokeStyle="#ffbc892c";ctx.lineWidth=2;
+  const radius=canvas.width*.225;
+  for(let n=0;n<12;n++){
+    ctx.rotate(Math.PI/6);ctx.beginPath();ctx.ellipse(0,radius*.49,radius*.13,radius*.44,0,0,Math.PI*2);ctx.stroke();
+  }
+  for(const scale of [0.18,0.96,1.04]){ctx.beginPath();ctx.arc(0,0,radius*scale,0,Math.PI*2);ctx.stroke()}
+  ctx.restore();
   drawCleaveEffects();
 
   const remaining = bb_bricks.filter(brick => brick.status === 1);
-  for (const brick of remaining) drawBrick(brick, now);
+  for (const brick of remaining) {
+    drawBrick(brick, now);
+    ctx.save();ctx.strokeStyle=brick.hp<brick.maxHp?"#ff714e":"#ffcd8859";ctx.lineWidth=1.5;
+    ctx.strokeRect(brick.x+1,brick.y+1,BB_BRICK_W-2,BB_BRICK_H-2);
+    if(brick.hp<brick.maxHp){
+      ctx.translate(brick.x+BB_BRICK_W/2,brick.y);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-5,11);ctx.lineTo(3,11);ctx.lineTo(-2,22);ctx.stroke();
+    }ctx.restore();
+  }
   if (remaining.length === 1 && !isTitleScreen) {
     const [brick] = remaining;
     ctx.save();
