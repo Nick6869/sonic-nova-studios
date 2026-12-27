@@ -200,7 +200,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
   applyDeveloperModeUnlocks();
 
   const TROPHIES = [
-    ["first_descent", "First Descent", "Start your first run.", (s, r) => s.runs >= 1 || r.started],
+    ["first_descent", "First Descent", "Start your first run.", (s, r) => s.runs >= 1 || (r.started && mode==="playing")],
     ["score_100", "Warm Pulse", "Score 100.", (s, r) => Math.max(s.bestScore, r.score) >= 100],
     ["score_250", "Red Runner", "Score 250.", (s, r) => Math.max(s.bestScore, r.score) >= 250],
     ["score_500", "Artery Ace", "Score 500.", (s, r) => Math.max(s.bestScore, r.score) >= 500],
@@ -911,7 +911,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     }
     ui.touchFire.classList.toggle("is-overheated", locked);
     const hint = introducingDescent() && mode === "playing"
-      ? run.time < 315 ? (document.body.classList.contains("aoh-touch") ? "Hold Fire. Release to cool." : "Hold J to fire. Release to cool.")
+      ? run.time < 315 ? (document.body.classList.contains("aoh-touch") ? "Shoot for points · Release to cool" : "Hold J to score · Release to cool")
         : (document.body.classList.contains("aoh-touch") ? "Dash past debris." : "Press Space to dash past debris.")
       : "";
     if (ui.descentHint.textContent !== hint) ui.descentHint.textContent = hint;
@@ -1644,7 +1644,7 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     if (mode !== "playing") return;
     run.time += 1;
     const eventSpeedBonus = state.event === "surge" ? 1.1 : 0;
-    run.depth += (run.speed + eventSpeedBonus) * 0.36;
+    run.depth += (run.speed + eventSpeedBonus) * 0.36; window.ArcadeUX.advance(run.depth,run.enemiesShot>0);
     run.speed = Math.min(9.2, 3 + run.depth / 520);
     run.bestSpeed = Math.max(run.bestSpeed, run.speed);
     state.bg = (state.bg + run.speed) % canvas.height;
@@ -1853,6 +1853,13 @@ window.ArcadeUX.onPreferences(() => { REDUCED_MOTION = window.ArcadeUX.motionRed
     }
 
     for (const hazard of state.hazards) {
+      ctx.save();
+      ctx.translate(hazard.x,hazard.y);ctx.fillStyle="#ffad69";
+      for(let n=0;n<4;n++){
+        ctx.rotate(Math.PI/2);ctx.beginPath();ctx.moveTo(0,hazard.r+2);
+        ctx.lineTo(-5,hazard.r+10);ctx.lineTo(5,hazard.r+10);ctx.fill();
+      }
+      ctx.restore();
       ctx.save();ctx.strokeStyle=hazard.near?"#ffba5b":"#ff9077";ctx.lineWidth=2;
       ctx.beginPath();ctx.arc(hazard.x,hazard.y,hazard.r,0,Math.PI*2);ctx.stroke();ctx.restore();
       drawImage(hazard.kind, hazard.x, hazard.y, hazard.w, hazard.h, hazard.rot);
