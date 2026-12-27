@@ -1916,7 +1916,7 @@ function renderRunSummary() {
   if (runProgressionEl) {
     const mastery = masteryInfo();
     const rewardText = runLevelReward > 0 ? ` | Level reward +${runLevelReward} coins` : "";
-    runProgressionEl.textContent = `+${runXPEarned} XP | Mastery ${mastery.level} (${mastery.current}/${mastery.needed})${rewardText}`;
+    runProgressionEl.textContent = `+${runXPEarned} Bat XP | Mastery ${mastery.level} (${mastery.current}/${mastery.needed})${rewardText}`;
   }
 
   if (!runSummaryEl) return;
@@ -2149,6 +2149,7 @@ function pickPattern() {
   patternRemaining = Math.floor(rand(pattern.lenRange[0], pattern.lenRange[1] + 1));
 
   const gapH = FB_GAP_BASE * pattern.gapMul;
+  
   const minGapY = TOP_MARGIN;
   const maxGapY = canvas.height - BOTTOM_MARGIN - gapH;
 
@@ -2274,8 +2275,8 @@ function spawnPipe(x = canvas.width, opening = false) {
   let gapH = FB_GAP_BASE * pattern.gapMul;
   const gapTighten = clamp(score * 0.48, 0, 32);
   gapH = clamp(gapH - gapTighten + runModifier("gapBonus", 0), MIN_GAP_HEIGHT, 220);
-  const secondOpening = !opening && fb_pipes.length === 1 && fb_pipes[0].gapH === 236;
-  if (opening || secondOpening) gapH = opening ? 236 : 216;
+  const secondOpening = !opening && fb_pipes.length === 1 && fb_pipes[0].gapH === 254;
+  if (opening || secondOpening) gapH = opening ? 254 : 226;
 
   const minGapY = TOP_MARGIN;
   const maxGapY = canvas.height - BOTTOM_MARGIN - gapH;
@@ -2730,7 +2731,7 @@ function updateGame() {
       }
 
       awardScore(1, { sound: true });
-      p.passed = true;
+      p.passed = true; window.ArcadeUX.advance();
 
       if (p.isMoving) {
         runMovingPassed++;
@@ -3984,9 +3985,13 @@ function drawBatSprite() {
 }
 
 function drawBat() {
+  ctx.save();ctx.translate(fb_bird.x,fb_bird.y);
+  const halo=ctx.createRadialGradient(0,0,5,0,0,36);
+  halo.addColorStop(0,"#9ddfff70");halo.addColorStop(1,"#7abfff00");
+  ctx.fillStyle=halo;ctx.fillRect(-36,-36,72,72);ctx.restore();
   ctx.save();
   ctx.shadowColor = daringStreak >= 3 ? "#ffd677" : "#a5cbff";
-  ctx.shadowBlur = daringStreak >= 3 ? 15 : 7;
+  ctx.shadowBlur = daringStreak >= 3 ? 19 : 12;
   ctx.translate(fb_bird.x, fb_bird.y);
   ctx.rotate(fb_bird.rotation);
 
